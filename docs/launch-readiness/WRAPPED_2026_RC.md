@@ -1,10 +1,10 @@
 # Broey. Wrapped 2026 release candidate
 
-**Awaiting the approved production master and launch authorization.** The publication boundary is Friday, December 4, 2026 at 12:00 a.m. Eastern (05:00 UTC). The candidate is local on `release/wrapped-2026`, based on production source `b3854f6`. The original candidate, `3d3921e`, is recoverable through the local tag `wrapped-2026-rc-3d3921e`.
+**Audio approved. Production media URL and launch authorization pending.** The publication boundary is Friday, December 4, 2026 at 12:00 a.m. Eastern (05:00 UTC). The candidate is local on `release/wrapped-2026`, based on production source `b3854f6`. The original candidate, `3d3921e`, is recoverable through the local tag `wrapped-2026-rc-3d3921e`.
 
 ## Launch blockers
 
-1. **Approved Through Open Skies master.** Confirm the web export for public use and supply its stable HTTPS URL as `BROEY_WRAPPED_2026_MASTER_URL`. Verify the actual endpoint’s unauthenticated byte-range playback, MIME type, duration and seeking. Complete the requested physical iPhone Safari playback and layout check with that URL on the authorized host.
+1. **Production Through Open Skies URL.** Host the approved web export at a stable HTTPS URL and configure `BROEY_WRAPPED_2026_MASTER_URL`. Verify the endpoint’s unauthenticated byte-range playback, MIME type, duration and seeking. Check playback on iPhone Safari with the final hosted URL.
 2. **Owner authorization.** Deployment and enabling `BROEY_WRAPPED_2026_LIVE=1` are pending authorization. The scheduled boundary still applies when the flag is enabled.
 
 ## Intended production changes
@@ -20,7 +20,7 @@
 | Asset | Status |
 | --- | --- |
 | Wrapped background soundtrack | Deferred indefinitely by the owner. No soundtrack configuration is required for publication. |
-| Through Open Skies | Local 24-bit / 48 kHz stereo WAV, 4:19.56, and 256 kb/s stereo MP3, 4:19.60, both decoded end to end. The MP3 is the review export. Public URL and final approval are outstanding. |
+| Through Open Skies | Local 24-bit / 48 kHz stereo WAV, 4:19.56, and 256 kb/s stereo MP3, 4:19.60, both decoded end to end. The owner approved the audio after reviewing the mobile preview with the MP3 export. The production URL is pending. |
 | Release art | Verified blu. and FREE (1200 px square), vultures (2400 px), OnlyU (3000 px). OnlyU matches the current production-source commit byte for byte. |
 | Photography and listening assets | Verified 1440 × 1800 Broey portrait, seven local artist portraits, eight listening covers, and both collaboration treatments. |
 | VST media | Drum Grid, SEQ-16 and HARMONY stills validated at native sizes. All three silent WebM demonstrations decoded. |
