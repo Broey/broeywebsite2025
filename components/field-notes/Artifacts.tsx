@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { WrappedReleaseLink } from "@/components/analytics/WrappedEngagement";
 import { useAudioPlayer } from "@/components/audio/useAudioPlayer";
 import { LightSculpture } from "./LightSculpture";
 import { Icon } from "./Icon";
@@ -114,7 +114,7 @@ export function Sleeves({ records, inactive }: { records: RecordSleeve[]; inacti
           <b>{playing ? "Pause" : "Play"} {entry.title}</b><small>{entry.artist}</small>
         </span>
       </button>}
-      <Link className={s.textLink} href={`/music/${entry.slug}`}>Release page</Link>
+      <WrappedReleaseLink className={s.textLink} slug={entry.slug} surface="wrapped">Release page</WrappedReleaseLink>
     </div>
     {active && player.hasError && <small role="status">This recording couldn’t load. Try again or open the release.</small>}
   </div>;

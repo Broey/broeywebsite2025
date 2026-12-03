@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Fragment, isValidElement, type ReactNode } from "react";
 import { JournalListen } from "./JournalListen";
+import { WrappedJournalOpen, WrappedReleaseLink } from "@/components/analytics/WrappedEngagement";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { influences, songs } from "@/components/field-notes/listening-selection";
@@ -35,7 +36,7 @@ export default async function Retrospective() {
         <p>Music is still a big part of who I am. The more time I spent on those other interests this year, the more I started to see them as part of Broey. too. I wanted to share some of what I was doing and what I learned along the way.</p>
     </> },
     { id: "the-music", title: "The music", body: <>
-        <p>From <Link href="/music/blu">blu.</Link> and <Link href="/music/free">FREE</Link> to <Link href="/music/only-u">OnlyU</Link> and <Link href="/music/vultures">vultures</Link>, the records I put out this year reflect a few different sides of my taste.</p>
+        <p>From <WrappedReleaseLink slug="blu" surface="wrapped_journal">blu.</WrappedReleaseLink> and <WrappedReleaseLink slug="free" surface="wrapped_journal">FREE</WrappedReleaseLink> to <WrappedReleaseLink slug="only-u" surface="wrapped_journal">OnlyU</WrappedReleaseLink> and <WrappedReleaseLink slug="vultures" surface="wrapped_journal">vultures</WrappedReleaseLink>, the records I put out this year reflect a few different sides of my taste.</p>
         <p>I’ve always enjoyed making different kinds of electronic music. I like hearing something unfamiliar and seeing how it might fit into a track of my own. Sometimes I get just as much out of going back to a sound I’ve loved for years and finding a different way to use it.</p>
     </> },
     { id: "collaboration", title: "Collaboration", body: <>
@@ -118,6 +119,7 @@ export default async function Retrospective() {
   const words = manuscript.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
   const minutes = Math.ceil(words / 220);
   return <article className={s.article}>
+    <WrappedJournalOpen />
     <header><p>Broey. / Journal</p><h1>A year in retrospect.</h1><span>2026 · By Broey. · {minutes} min read</span></header>
     <nav className={s.contents} aria-label="Article contents">
       <h2>Contents</h2><ol>{sections.map(section => <li key={section.id}><a href={`#${section.id}`}>{section.title}</a></li>)}</ol>

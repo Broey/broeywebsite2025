@@ -38,7 +38,21 @@ type AudioEventProperties = Omit<RecommendationAudioProperties, "source_surface"
   genre?: string;
 };
 
+export type WrappedSurface = "wrapped" | "wrapped_journal";
+
+type WrappedProperties = CampaignAttributionProperties & {
+  campaign: "wrapped_2026";
+  source_surface: WrappedSurface;
+};
+
 export type AnalyticsEventMap = {
+  wrapped_start: WrappedProperties;
+  wrapped_chapter_view: WrappedProperties & { chapter_id: string; chapter_number: number };
+  wrapped_complete: WrappedProperties & { chapter_count: number };
+  wrapped_track_play: WrappedProperties & { track_slug: "through-open-skies" };
+  wrapped_track_complete: WrappedProperties & { track_slug: "through-open-skies" };
+  wrapped_journal_open: WrappedProperties;
+  wrapped_release_click: WrappedProperties & { release_slug: string; destination_type: "release_page" };
   personalization_change: { enabled: boolean; source_surface: "music_catalog" };
   recommendation_impression: RecommendationContext & {
     source_surface: "recommendations";
@@ -181,7 +195,7 @@ export function trackEvent<Name extends AnalyticsEventName>(
 
     const factualProperties = Object.fromEntries(
       Object.entries({
-        ...("release_slug" in properties && properties.release_slug === onlyUCampaign.slug
+        ...(!("campaign" in properties) && "release_slug" in properties && properties.release_slug === onlyUCampaign.slug
           ? campaignAnalyticsProperties() : {}),
         ...properties,
       }).filter(([, value]) =>

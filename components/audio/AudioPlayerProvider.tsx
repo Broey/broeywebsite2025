@@ -22,6 +22,7 @@ import {
   type GlobalAudioTrack,
 } from "@/components/audio/useAudioPlayer";
 import { trackEvent } from "@/lib/analytics";
+import { playedWholeWrappedTrack, trackWrappedEvent } from "@/lib/wrapped-analytics";
 import { AudioAnalyticsSession, type AudioAnalyticsEventName } from "@/lib/audio-analytics";
 import { RecommendationPlaybackAttribution, type RecommendationContext } from "@/lib/recommendation-analytics";
 import { useMusicPreferenceStore } from "@/components/music/MusicPreferencesProvider";
@@ -540,6 +541,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         }}
         onWaiting={() => setIsLoading(true)}
         onPlaying={() => {
+          if (currentTrack?.wrappedPlaybackSurface) {
+            trackWrappedEvent("wrapped_track_play", currentTrack.wrappedPlaybackSurface, { track_slug: "through-open-skies" });
+          }
           rememberIntentionalPlayback();
           playlistPromptSession.interrupt();
           setIsPlaying(true);
@@ -581,7 +585,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
             }
           }
         }}
-        onEnded={() => {
+        onEnded={(event) => {
+          if (currentTrack?.wrappedPlaybackSurface && playedWholeWrappedTrack(event.currentTarget)) {
+            trackWrappedEvent("wrapped_track_complete", currentTrack.wrappedPlaybackSurface, { track_slug: "through-open-skies" });
+          }
           setIsPlaying(false);
           setIsLoading(false);
           audioAnalyticsSession

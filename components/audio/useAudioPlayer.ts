@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { WrappedSurface } from "@/lib/analytics";
 import type { RecommendationContext } from "@/lib/recommendation-analytics";
 
 export type GlobalAudioTrack = {
@@ -13,6 +14,7 @@ export type GlobalAudioTrack = {
   releaseUrl?: string;
   duration?: string;
   playerAccent?: string;
+  wrappedPlaybackSurface?: WrappedSurface;
   analytics?: {
     release_slug?: string;
     track_slug?: string;

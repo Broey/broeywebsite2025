@@ -20,6 +20,7 @@ import { prepareChapterInk } from "./ChapterInk";
 import { useAudioPlayer } from "@/components/audio/useAudioPlayer";
 import { wrappedDemoTrack } from "./soundtrack";
 import { Icon } from "./Icon";
+import { trackWrappedEvent, WrappedProgress } from "@/lib/wrapped-analytics";
 
 const number = (n: number) => String(n).padStart(2, "0");
 const clock = (n: number) => Math.floor(n / 60) + ":" + number(Math.floor(n % 60));
@@ -50,6 +51,14 @@ type FieldNotesProps = {
 export function FieldNotes({ chapters: notes, initial, records, baselineMotion, separatedFallback, originalCollaboration, originalListening, originalSculpture, nightEnding, stillClouds, master }: FieldNotesProps) {
   const [{ page, withHandoff }, setChapter] = useState({ page: initial, withHandoff: false });
   const destination = useRef(initial);
+  const presented = useRef(initial);
+  const [progress] = useState(() => new WrappedProgress());
+  const recordChapter = useCallback((index: number) => {
+    if (index === 0) return;
+    const chapter = notes[index];
+    trackWrappedEvent("wrapped_chapter_view", "wrapped", { chapter_id: chapter.id, chapter_number: index }, chapter.id);
+  }, [notes]);
+  useEffect(() => recordChapter(initial), [initial, recordChapter]);
   const transition = useRef<ViewTransition | null>(null);
   const ink = useRef<ReturnType<typeof prepareChapterInk>>(undefined);
   const [kickSteps, setKickSteps] = useState(initialKick);
@@ -109,7 +118,12 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
       const url = new URL(window.location.href);
       if (next) url.searchParams.set("scene", notes[next].id);
       else url.searchParams.delete("scene");
+      const { started, completed } = progress.visit(next, presented.current, notes.length - 1);
+      presented.current = next;
+      if (started) trackWrappedEvent("wrapped_start", "wrapped", {});
       window.history.replaceState(window.history.state, "", url);
+      recordChapter(next);
+      if (completed) trackWrappedEvent("wrapped_complete", "wrapped", { chapter_count: notes.length - 1 });
       window.scrollTo({ top: 0, behavior: "instant" });
       heading.current?.focus({ preventScroll: true });
     };
@@ -159,7 +173,7 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
       delete dataset.wrappedTurn;
       delete dataset.wrappedDirection;
     });
-  }, [notes, editorialAhead, studioAhead, stopTransition, baselineMotion, originalListening, nightEnding, originalSculpture]);
+  }, [notes, editorialAhead, studioAhead, stopTransition, baselineMotion, originalListening, nightEnding, originalSculpture, progress, recordChapter]);
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -175,7 +189,7 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
 
   function toggleDemo() {
     if (ownsDemo && !player.hasError) player.togglePlayback();
-    else player.playTrack(wrappedDemoTrack(master));
+    else player.playTrack(wrappedDemoTrack(master, "wrapped"));
   }
 
   const listeningLayout = !originalListening && (note.id === "rotation" || note.id === "influences");
