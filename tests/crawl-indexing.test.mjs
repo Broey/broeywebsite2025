@@ -82,12 +82,16 @@ test("private preview gates rights requests and accepts only valid preview autho
   const ts = require("typescript");
   const { NextRequest } = require("next/server");
   const visibility = await import("../lib/site-visibility.ts");
-  // Evaluate the actual proxy, resolving its application alias without a running server.
+  // Evaluate the actual proxy with the same local modules it uses in the app.
+  const modules = new Map([
+    ["@/lib/site-visibility", visibility],
+    ["@/lib/wrapped-review", await import("../lib/wrapped-review.ts")],
+  ]);
   const compiled = ts.transpileModule(readFileSync(new URL("../proxy.ts", import.meta.url), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports = {};
-  new Function("require", "exports", compiled)((id) => id === "@/lib/site-visibility" ? visibility : require(id), exports);
+  new Function("require", "exports", compiled)((id) => modules.get(id) ?? require(id), exports);
   const previousVisibility = process.env.SITE_VISIBILITY;
   const previousPasscode = process.env.SITE_PASSCODE;
   try {

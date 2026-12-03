@@ -59,6 +59,7 @@ export type AudioPlayerContextValue = {
   playPrevious: () => void;
   seekTo: (time: number) => void;
   setPlayerVolume: (volume: number) => void;
+  pausePlayback: () => void;
   toggleMute: () => void;
   togglePlayback: (recommendation?: RecommendationContext) => void;
 };

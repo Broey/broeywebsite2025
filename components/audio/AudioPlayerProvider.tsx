@@ -1,5 +1,6 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -242,7 +243,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     playPendingTrack();
   }, [playPendingTrack]);
 
-  const playQueue = useCallback((queue: GlobalAudioQueue, startIndex = queue.activeIndex, recommendation?: RecommendationContext) => {
+  const playQueue = useCallback((queue: GlobalAudioQueue, startIndex = queue.activeIndex, recommendation?: RecommendationContext, waitForMetadata = true) => {
     if (!queue.tracks.length) {
       return;
     }
@@ -268,11 +269,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setCurrentQueue(nextQueue);
     setHasEnded(false);
     setHasError(false);
-    setPendingPlay(true);
+    setPendingPlay(waitForMetadata);
   }, [currentQueue?.activeIndex, currentQueue?.queueId, currentTrack?.src, hasEnded, pathname, recommendationAttribution, audioAnalyticsSession]);
 
   const playTrack = useCallback((track: GlobalAudioTrack) => {
-    playQueue({
+    // Commit the source before playing, while the initiating user gesture is active.
+    flushSync(() => playQueue({
       queueId: track.src,
       queueTitle: track.title,
       queueArtist: track.artist,
@@ -282,6 +284,15 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       playContext: "single",
       tracks: [track],
       activeIndex: 0,
+    }, 0, undefined, false));
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.error) audio.load();
+    void audio.play().catch((error: DOMException) => {
+      if (error.name === "AbortError" || audio.getAttribute("src") !== track.src) return;
+      continuePlaybackRef.current = false;
+      setIsLoading(false);
+      setHasError(true);
     });
   }, [playQueue]);
 
@@ -328,6 +339,14 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 
     setActiveQueueIndex(activeIndex - 1);
   }, [activeIndex, canGoPrevious, setActiveQueueIndex]);
+
+  const pausePlayback = useCallback(() => {
+    continuePlaybackRef.current = false;
+    setPendingPlay(false);
+    audioRef.current?.pause();
+    setIsPlaying(false);
+    setIsLoading(false);
+  }, []);
 
   const togglePlayback = useCallback((recommendation?: RecommendationContext) => {
     const audio = audioRef.current;
@@ -433,6 +452,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     seekTo,
     setPlayerVolume,
     toggleMute,
+    pausePlayback,
     togglePlayback,
   }), [
     currentQueue,
@@ -458,6 +478,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     seekTo,
     setPlayerVolume,
     toggleMute,
+    pausePlayback,
     togglePlayback,
   ]);
 

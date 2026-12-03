@@ -1,0 +1,285 @@
+/* The transition pseudo-elements live on the document, outside the CSS module. */
+html[data-wrapped-turn] {
+  /* Keep snapshot names identical across the chapter CSS modules. */
+  --wrapped-scene-name: wrapped-scene;
+  --wrapped-cursor-name: wrapped-cursor;
+  --wrapped-print-name: wrapped-print;
+  --wrapped-pace: 1;
+  --wrapped-base-time: 540ms;
+  --wrapped-time: calc(var(--wrapped-base-time) * var(--wrapped-pace));
+  --wrapped-ease: cubic-bezier(.32, .02, .2, 1);
+  --wrapped-travel: clamp(12px, 2.8vw, 38px);
+  --wrapped-edge: to right;
+  --wrapped-mask-start: 100% 0;
+  --wrapped-mask-end: 0 0;
+}
+@media (max-width: 700px) {
+  html[data-wrapped-turn] { --wrapped-pace: 1.3; }
+}
+html[data-wrapped-direction="back"] {
+  --wrapped-travel: clamp(-38px, -2.8vw, -12px);
+  --wrapped-edge: to left;
+  --wrapped-mask-start: 0 0;
+  --wrapped-mask-end: 100% 0;
+}
+html[data-wrapped-turn]::view-transition { pointer-events: none; }
+html[data-wrapped-turn]::view-transition-group(*) {
+  animation-duration: var(--wrapped-time);
+  animation-timing-function: var(--wrapped-ease);
+}
+html[data-wrapped-turn]::view-transition-group(wrapped-scene) { overflow: clip; }
+html[data-wrapped-turn]::view-transition-old(wrapped-print),
+html[data-wrapped-turn]::view-transition-new(wrapped-print) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A feathered leading edge uncovers the next spread while the old one recedes. */
+html[data-wrapped-turn="leaf"]::view-transition-old(wrapped-scene),
+html[data-wrapped-turn="leaf"]::view-transition-new(wrapped-scene) {
+  mix-blend-mode: normal;
+  mask-size: 250% 100%;
+}
+html[data-wrapped-turn="leaf"]::view-transition-old(wrapped-scene) {
+  mask-image: linear-gradient(var(--wrapped-edge), transparent 44%, #000 56%);
+  animation-name: wrapped-leaf-out;
+}
+html[data-wrapped-turn="leaf"]::view-transition-new(wrapped-scene) {
+  mask-image: linear-gradient(var(--wrapped-edge), #000 44%, transparent 56%);
+  animation-name: wrapped-leaf-in;
+}
+@keyframes wrapped-leaf-out {
+  from { mask-position: var(--wrapped-mask-start); }
+  to { mask-position: var(--wrapped-mask-end); transform: translateX(calc(-1 * var(--wrapped-travel))); }
+}
+@keyframes wrapped-leaf-in {
+  from { mask-position: var(--wrapped-mask-start); transform: translateX(var(--wrapped-travel)); }
+  to { mask-position: var(--wrapped-mask-end); transform: none; }
+}
+
+/* Give the moving object the interval between the two blocks of type. */
+html[data-wrapped-turn="beats"][data-wrapped-direction="forward"] {
+  --wrapped-base-time: 840ms;
+  --wrapped-ease: cubic-bezier(.35, .1, .45, 1);
+  --wrapped-kick-class: wrapped-kick;
+}
+::view-transition-old(.wrapped-kick) {
+  animation: wrapped-kick-trace var(--wrapped-time) ease-in-out both;
+}
+::view-transition-new(.wrapped-kick) {
+  transform-origin: bottom left;
+  animation: wrapped-kick-fill var(--wrapped-time) ease-in-out both;
+}
+@keyframes wrapped-kick-trace {
+  0%, 30% { opacity: 1; }
+  65%, 100% { opacity: 0; }
+}
+@keyframes wrapped-kick-fill {
+  0%, 30% { clip-path: inset(0 100% 0 0); transform: scaleY(.5); }
+  70% { clip-path: inset(0); transform: scaleY(1.12); }
+  85% { transform: scaleY(.95); }
+  100% { clip-path: inset(0); transform: scaleY(1); }
+}
+html:is([data-wrapped-turn="beats"],[data-wrapped-turn="desk"],[data-wrapped-turn="sleeve"])::view-transition-old(wrapped-scene) {
+  animation-name: wrapped-copy-out;
+}
+html:is([data-wrapped-turn="beats"],[data-wrapped-turn="desk"],[data-wrapped-turn="sleeve"])::view-transition-new(wrapped-scene) {
+  animation-name: wrapped-copy-in;
+}
+@keyframes wrapped-copy-out { 0% { opacity: 1; } 48%, 100% { opacity: 0; } }
+@keyframes wrapped-copy-in { 0%, 38% { opacity: 0; } 100% { opacity: 1; } }
+
+/* Let the sculpture's light linger over the next image. */
+html[data-wrapped-turn="exposure"] { --wrapped-base-time: 680ms; }
+html[data-wrapped-turn="exposure"]::view-transition-old(wrapped-scene) {
+  animation-name: wrapped-exposure-out;
+  transform-origin: 63% 43%;
+}
+@keyframes wrapped-exposure-out {
+  to { opacity: 0; transform: scale(1.045); }
+}
+
+/* The listening portrait gives way to the sky from the horizon up. */
+html[data-wrapped-turn="horizon"] { --wrapped-base-time: 780ms; }
+html[data-wrapped-turn="horizon"][data-wrapped-direction="back"] { --wrapped-base-time: 240ms; }
+html[data-wrapped-turn="horizon"][data-wrapped-direction="forward"]::view-transition-new(wrapped-scene),
+html[data-wrapped-turn="horizon"][data-wrapped-direction="back"]::view-transition-old(wrapped-scene) {
+  mix-blend-mode: normal;
+  mask-image: linear-gradient(to top, #000 36%, transparent 64%);
+  mask-size: 100% 300%;
+  animation-name: wrapped-horizon;
+}
+html[data-wrapped-turn="horizon"][data-wrapped-direction="back"]::view-transition-old(wrapped-scene) {
+  z-index: 1;
+  animation-direction: reverse;
+}
+@keyframes wrapped-horizon {
+  from { mask-position: 0 0; }
+  to { mask-position: 0 100%; }
+}
+html[data-wrapped-turn="jump"] { --wrapped-base-time: 260ms; }
+
+/* Ink is painted in scrollport coordinates. Navigation stays outside the plate. */
+[data-wrapped-ink] { position: fixed; z-index: 21; pointer-events: none; view-transition-name: wrapped-ink; }
+html[data-wrapped-turn]::view-transition-group(wrapped-ink) { z-index: 2; }
+html[data-wrapped-turn]::view-transition-old(wrapped-ink) { display: none; }
+html[data-wrapped-turn]::view-transition-new(wrapped-ink) { animation: none; }
+html:is([data-wrapped-turn="aperture"], [data-wrapped-turn="paper"], [data-wrapped-turn="credits"]) {
+  --wrapped-arrival-name: wrapped-arrival;
+  --wrapped-control-name: wrapped-control;
+}
+html[data-wrapped-turn="aperture"] { --wrapped-time: calc(840ms * var(--wrapped-pace) + 1s); }
+html[data-wrapped-turn="paper"] { --wrapped-base-time: 920ms; }
+html[data-wrapped-turn="credits"] { --wrapped-base-time: 2400ms; }
+html[data-wrapped-turn="aperture"]::view-transition-old(wrapped-scene) { animation-name: wrapped-lift; }
+html[data-wrapped-turn="aperture"]::view-transition-new(wrapped-scene) { animation-name: wrapped-cut-through; }
+@keyframes wrapped-lift { 0% { opacity: 1; } 26%, 100% { opacity: 0; } }
+@keyframes wrapped-cut-through { 0% { opacity: 0; } 24%, 100% { opacity: 1; } }
+
+html[data-wrapped-turn="paper"]::view-transition-old(wrapped-scene) { animation-name: wrapped-lift; }
+html[data-wrapped-turn="paper"]::view-transition-new(wrapped-scene) { animation-name: wrapped-ribbon-light; }
+@keyframes wrapped-ribbon-light { 0%, 29% { opacity: 0; } 85%, 100% { opacity: 1; } }
+html[data-wrapped-turn="paper"]::view-transition-group(wrapped-arrival),
+html[data-wrapped-turn="paper"]::view-transition-group(wrapped-control) { z-index: 3; }
+html[data-wrapped-turn]::view-transition-new(wrapped-arrival),
+html[data-wrapped-turn]::view-transition-new(wrapped-control) { animation: wrapped-read-in var(--wrapped-time) linear both; }
+@keyframes wrapped-read-in {
+  0%, 58% { opacity: 0; transform: translateY(6px); }
+  91%, 100% { opacity: 1; transform: none; }
+}
+
+/* The names leave in reading order on different bearings. The night photograph
+   is visible in the space between the last names and the first title line. */
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-scene) { animation-name: wrapped-lift; }
+html[data-wrapped-turn="credits"]::view-transition-new(wrapped-scene) { animation-name: wrapped-cut-through; }
+html[data-wrapped-turn="credits"]::view-transition-new(wrapped-arrival) {
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  mask-size: 100% 250%;
+  mask-repeat: no-repeat;
+  animation: wrapped-soundtrack-reveal var(--wrapped-time) linear both;
+}
+@keyframes wrapped-soundtrack-reveal {
+  0%, 20% { mask-position: 0 100%; }
+  100% { mask-position: 0 0; }
+}
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-0) { --x: -27px; --y: -22px; --delay: 0ms; }
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-1) { --x: 16px; --y: -29px; --delay: 25ms; }
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-2) { --x: 39px; --y: -12px; --delay: 55ms; }
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-3) { --x: 49px; --y: -3px; --delay: 90ms; }
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-4) { --x: 28px; --y: -13px; --delay: 125ms; }
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-5) { --x: -16px; --y: -21px; --delay: 155ms; }
+html[data-wrapped-turn="credits"]::view-transition-group(wrapped-credit-6) { --x: -34px; --y: -12px; --delay: 185ms; }
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-0),
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-1),
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-2),
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-3),
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-4),
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-5),
+html[data-wrapped-turn="credits"]::view-transition-old(wrapped-credit-6) {
+  transform-origin: left center;
+  animation: wrapped-credit-recede calc(480ms * var(--wrapped-pace)) calc(var(--delay) * var(--wrapped-pace)) cubic-bezier(.3,.08,.6,1) both;
+}
+@keyframes wrapped-credit-recede {
+  0% { opacity: 1; transform: none; }
+  35% { opacity: .9; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.76); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-wrapped-turn]::view-transition-group(*),
+  html[data-wrapped-turn]::view-transition-old(*),
+  html[data-wrapped-turn]::view-transition-new(*) { animation-duration: 1ms; animation-delay: 0ms; }
+}
+
+/* Tip the studio print away and uncover the night scene beneath its lower edge. */
+html[data-wrapped-turn="studio-night"] { --wrapped-base-time: 920ms; }
+html[data-wrapped-turn="studio-night"]::view-transition-new(wrapped-scene) {
+  mix-blend-mode: normal;
+  animation-name: wrapped-encore-light;
+}
+html[data-wrapped-turn="studio-night"]::view-transition-old(wrapped-scene) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  transform-origin: 50% 0;
+  animation-name: wrapped-studio-fold;
+}
+@keyframes wrapped-studio-fold {
+  0% { transform: none; }
+  34% { filter: brightness(.62) saturate(.8); }
+  100% { transform: perspective(110vh) rotateX(-82deg) translateY(-50%); filter: brightness(.2); opacity: 0; }
+}
+@keyframes wrapped-encore-light { from { filter: brightness(.42); } to { filter: brightness(1); } }
+
+/* After the sky resolves, leave it alone for half a second before the listening controls arrive. */
+html[data-wrapped-turn="afterword"] {
+  --wrapped-last-line: wrapped-last-line;
+  --wrapped-listening-note: wrapped-listening-note;
+  --sky-arrival: 1s;
+  --line-exit: 1.7s;
+  --note-entry: calc(var(--line-exit) + 500ms);
+  --wrapped-time: calc(var(--note-entry) + 1s);
+}
+html[data-wrapped-turn="afterword"]::view-transition-old(wrapped-scene) { animation: wrapped-note-out var(--sky-arrival) ease both; }
+html[data-wrapped-turn="afterword"]::view-transition-new(wrapped-scene) { animation: wrapped-night-in var(--sky-arrival) ease both; }
+html[data-wrapped-turn="afterword"]::view-transition-group(wrapped-last-line) {
+  z-index: 2;
+  animation: wrapped-line-to-center 1.15s cubic-bezier(.32,.03,.22,1) both;
+}
+@keyframes wrapped-line-to-center {
+  to { transform: translate(calc(50vw - 50%), calc(50dvh - 50%)); }
+}
+html[data-wrapped-turn="afterword"]::view-transition-old(wrapped-last-line) {
+  transform-origin: center;
+  animation: wrapped-last-line-out var(--line-exit) ease both;
+}
+html[data-wrapped-turn="afterword"]::view-transition-group(wrapped-listening-note) { z-index: 1; }
+html[data-wrapped-turn="afterword"]::view-transition-new(wrapped-listening-note) {
+  animation: wrapped-listening-note-in 1s var(--note-entry) ease-out both;
+}
+@keyframes wrapped-listening-note-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes wrapped-note-out { to { opacity: 0; } }
+@keyframes wrapped-night-in { 0%, 48% { opacity: 0; } to { opacity: 1; } }
+@keyframes wrapped-last-line-out {
+  0% { opacity: 1; transform: none; filter: grayscale(0) brightness(1); }
+  70% { opacity: 1; transform: scale(1.035); filter: grayscale(1) brightness(1.3); }
+  100% { opacity: 0; transform: scale(1.035); filter: grayscale(1) brightness(1.3); }
+}
+
+/* Switch the underlying page while the year aperture is fully dark. */
+html[data-wrapped-turn="year-aperture"] { --wrapped-time: 3050ms; }
+html[data-wrapped-turn="year-aperture"]::view-transition-old(wrapped-scene) {
+  animation: wrapped-year-depart var(--wrapped-time) linear both;
+}
+html[data-wrapped-turn="year-aperture"]::view-transition-new(wrapped-scene) {
+  mix-blend-mode: normal;
+  animation: wrapped-year-arrive var(--wrapped-time) linear both;
+}
+@keyframes wrapped-year-depart { 0%, 17% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes wrapped-year-arrive { 0%, 17% { opacity: 0; } 24%, 100% { opacity: 1; } }
+
+/* Let the actual headline word introduce the website and settle back into its line. */
+html[data-wrapped-turn="discovery"] {
+  --wrapped-discovery-word: wrapped-discovery-word;
+  --wrapped-time: 2.2s;
+}
+html[data-wrapped-turn="discovery"]::view-transition-old(wrapped-scene) {
+  animation: wrapped-discovery-depart .38s ease-out both;
+}
+html[data-wrapped-turn="discovery"]::view-transition-group(wrapped-discovery-word) {
+  z-index: 2;
+  animation: wrapped-discovery-settle var(--wrapped-time) cubic-bezier(.36,.03,.18,1) both;
+}
+html[data-wrapped-turn="discovery"]::view-transition-new(wrapped-discovery-word) {
+  animation: wrapped-discovery-appear .46s .18s ease-out both;
+}
+html[data-wrapped-turn="discovery"]::view-transition-new(wrapped-scene) {
+  mix-blend-mode: normal;
+  animation: wrapped-discovery-appear .9s 1.3s ease-out both;
+}
+@keyframes wrapped-discovery-depart { to { opacity: 0; } }
+@keyframes wrapped-discovery-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wrapped-discovery-settle {
+  0%, 44% { transform: translate(calc(50vw - 50%), calc(50dvh - 50%)) scale(1.08); }
+}

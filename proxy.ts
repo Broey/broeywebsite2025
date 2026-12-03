@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { allowWrappedReview } from "@/lib/wrapped-review";
 import {
   gateCookieName,
   isSitePrivate,
@@ -9,6 +10,10 @@ import {
 const gatePath = "/gate";
 
 export async function proxy(request: NextRequest) {
+  if ((request.nextUrl.pathname === "/wrapped/2026" || request.nextUrl.pathname === "/journal/2026-in-retrospect")
+    && allowWrappedReview(request.headers.get("host"))) {
+    return NextResponse.next();
+  }
   if (!isSitePrivate()) {
     return NextResponse.next();
   }
