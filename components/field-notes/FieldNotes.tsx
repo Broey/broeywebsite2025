@@ -44,25 +44,20 @@ type FieldNotesProps = {
   originalSculpture: boolean;
   nightEnding: boolean;
   stillClouds: boolean;
-  soundtrack: { master: string; mix: string | null };
+  master: string;
 };
 
-export function FieldNotes({ chapters: notes, initial, records, baselineMotion, separatedFallback, originalCollaboration, originalListening, originalSculpture, nightEnding, stillClouds, soundtrack }: FieldNotesProps) {
+export function FieldNotes({ chapters: notes, initial, records, baselineMotion, separatedFallback, originalCollaboration, originalListening, originalSculpture, nightEnding, stillClouds, master }: FieldNotesProps) {
   const [{ page, withHandoff }, setChapter] = useState({ page: initial, withHandoff: false });
   const destination = useRef(initial);
   const transition = useRef<ViewTransition | null>(null);
   const ink = useRef<ReturnType<typeof prepareChapterInk>>(undefined);
   const [kickSteps, setKickSteps] = useState(initialKick);
-  const [mixPlaying, setMixPlaying] = useState(false);
-  const [recordPlaying, setRecordPlaying] = useState(false);
-  const resumeAfterRecord = useRef(false);
   const player = useAudioPlayer();
-  const ownsDemo = player.currentTrack?.src === soundtrack.master;
+  const ownsDemo = player.currentTrack?.src === master;
   const fullPlaying = ownsDemo && player.isPlaying;
   const time = ownsDemo ? player.currentTime : 0;
   const duration = ownsDemo && player.hasMetadata ? player.duration : 259;
-  const [error, setError] = useState("");
-  const mix = useRef<HTMLAudioElement>(null);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const update = () => setHidden(document.hidden);
@@ -70,11 +65,6 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
-  const previousTrack = useRef(player.currentTrack?.src);
-  const pauseSiteAudio = player.pausePlayback;
-  useEffect(() => {
-    if (previousTrack.current && previousTrack.current !== soundtrack.master) pauseSiteAudio();
-  }, [pauseSiteAudio, soundtrack.master]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [indexOpen, setIndexOpen] = useState(false);
   const [chosenSong, setChosenSong] = useState<number | null>(null);
@@ -114,7 +104,6 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
     const commit = (withHandoff: boolean) => {
       flushSync(() => {
         if (next === 0) setKickSteps(initialKick);
-        setError("");
         setChapter({ page: next, withHandoff });
       });
       const url = new URL(window.location.href);
@@ -184,42 +173,10 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
     return () => window.removeEventListener("keydown", key);
   }, [turn]);
 
-  async function toggleMix() {
-    const player = mix.current;
-    if (!player) return;
-    if (!player.paused) { player.pause(); return; }
-    pauseSiteAudio();
-    player.volume = 0.42;
-    setError("");
-    try { await player.play(); }
-    catch { setError("The instrumental couldn’t play. Try sound again."); }
-  }
-
   function toggleDemo() {
-    mix.current?.pause();
-    resumeAfterRecord.current = false;
-    setError("");
     if (ownsDemo && !player.hasError) player.togglePlayback();
-    else player.playTrack(wrappedDemoTrack(soundtrack.master));
+    else player.playTrack(wrappedDemoTrack(master));
   }
-
-  const duckMix = useCallback((auditioning: boolean) => {
-    if (auditioning) pauseSiteAudio();
-    if (mix.current) mix.current.volume = auditioning ? 0.09 : 0.42;
-  }, [pauseSiteAudio]);
-
-  const recordPlayback = useCallback((active: boolean) => {
-    setRecordPlaying(active);
-    const ambient = mix.current;
-    if (!ambient) return;
-    if (active && !ambient.paused) {
-      resumeAfterRecord.current = true;
-      ambient.pause();
-    } else if (!active && resumeAfterRecord.current) {
-      resumeAfterRecord.current = false;
-      void ambient.play().catch(() => setMixPlaying(false));
-    }
-  }, []);
 
   const listeningLayout = !originalListening && (note.id === "rotation" || note.id === "influences");
   const artistRecord = "release" in note ? records.find(record => record.slug === note.release) : undefined;
@@ -228,9 +185,9 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
   function art() {
     switch (note.id) {
       case "cover": return <CoverPrint />;
-      case "music": return <Sleeves records={records} onPlayback={recordPlayback} inactive={hidden || indexOpen} />;
+      case "music": return <Sleeves records={records} inactive={hidden || indexOpen} />;
       case "collaboration": return <Collaborations records={records} />;
-      case "learning": return <Rhythm steps={kickSteps} setSteps={setKickSteps} onAudition={duckMix} />;
+      case "learning": return <Rhythm steps={kickSteps} setSteps={setKickSteps} />;
       case "workflow": return <div className={s.patternPrint} aria-hidden="true"
         style={{ "--loop-duration": kickSteps.length * kickStepMs + "ms", "--step-count": kickSteps.length } as CSSProperties}>
         {kickSteps.map((hit, i) => <i key={i} data-hit={hit} style={{ "--beat-name": `wrapped-beat-${i}`, animationDelay: i * kickStepMs + "ms" } as CSSProperties} />)}
@@ -247,17 +204,17 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
   }
 
   return <div className={editorialAhead ? `${s.root} ${editorial.paper}` : s.root} data-scene={note.id} data-night={night || undefined} data-playing={fullPlaying} data-background={hidden}>
-    {soundtrack.mix && <audio ref={mix} src={soundtrack.mix} loop preload="none" onPlaying={() => setMixPlaying(true)} onPause={() => setMixPlaying(false)} />}
     <header className={s.header}><div className={s.identity}><Link href="/" aria-label="Broey. home"><Mark /></Link><i /><span>Wrapped / 2026</span></div>
       <nav aria-label="Experience controls" className={s.controls}>
-        {soundtrack.mix && !fullPlaying && !recordPlaying && <button aria-label={mixPlaying ? "Mute instrumental" : "Play instrumental loop"} aria-pressed={mixPlaying} onClick={() => {
-          void toggleMix();
-        }}><Icon kind={mixPlaying ? "sound" : "mute"} />Sound {mixPlaying ? "on" : "off"}</button>}
-        {ownsDemo && !finale && !(artistRecord && recordPlaying) && <button aria-label={fullPlaying ? "Pause Through Open Skies" : "Resume Through Open Skies"} onClick={toggleDemo}><Icon kind={fullPlaying ? "pause" : "play"} />Demo</button>}
+        {player.currentTrack && !(ownsDemo && finale) && (ownsDemo || !player.hasError) && <button
+          aria-label={`${player.isPlaying ? "Pause" : "Resume"} ${player.currentTrack.title}`}
+          onClick={ownsDemo ? toggleDemo : () => player.togglePlayback()}>
+          <Icon kind={player.isPlaying ? "pause" : "play"} />{ownsDemo ? "Demo" : "Track"}
+        </button>}
         <button onClick={() => { dialog.current?.showModal(); setIndexOpen(true); }} aria-haspopup="dialog"><Icon kind="index" />Chapters</button>
       </nav>
     </header>
-    {(error || (ownsDemo && player.hasError)) && <div role="status" className={s.error}>{error || "The demo couldn’t load. Tap play to retry."}</div>}
+    {ownsDemo && player.hasError && <div role="status" className={s.error}>The demo couldn’t load. Tap play to retry.</div>}
     <div className={s.sceneScroll} key={note.id} data-handoff={withHandoff || undefined}>
     <div className={editorialAhead ? editorial.stage : studioAhead ? ahead.stage : storyLayout ? stories.stage : `${s.stage} ${listeningLayout ? listening[note.id] : ""} ${cover ? s.cover : ""} ${skyScene ? s.finale : ""}`}
       onTouchStart={e => {
@@ -284,7 +241,7 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
         <button type="button" className={editorial.cue} onClick={() => turn(page + 1)}>
           <span>{note.paragraphs[2]}</span><Icon kind="next" />
         </button>
-      </> : artistRecord && !separatedFallback ? <CollaborationReveal record={artistRecord} heading={heading} master={soundtrack.master} onPlayback={recordPlayback} />
+      </> : artistRecord && !separatedFallback ? <CollaborationReveal record={artistRecord} heading={heading} master={master} />
       : artistRecord ? <ArtistChapter record={artistRecord} heading={heading} /> : storyLayout ? <CollaborationStories records={records} heading={heading} /> : <>
       {studioAhead && <div className={ahead.sculpture} role="img" aria-label="2026 turns into 2027">
         <div className={ahead.light} />
@@ -302,11 +259,9 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
         </div>}
         {note.id !== "ahead" && note.text && <p className={s.body}>{note.id === "website" && <>When I launched <Link className={s.visitSite} href="/" prefetch={false}>{note.label}</Link> </>}{note.text}</p>}
         {"secondParagraph" in note && <p className={s.body}>{note.secondParagraph}</p>}
-        {cover && <div className={s.startButtons}><button className={s.primary} onClick={() => {
-          if (soundtrack.mix && mix.current?.paused) void toggleMix();
-          turn(1);
-        }}><Icon kind="play" />{soundtrack.mix ? "Start with sound" : "Start experience"}</button>
-        {soundtrack.mix && <button className={s.textLink} onClick={() => { mix.current?.pause(); turn(1); }}>Start muted</button>}</div>}
+        {cover && <div className={s.startButtons}><button className={s.primary} onClick={() => turn(1)}>
+          <Icon kind="play" />Start experience
+        </button></div>}
         {finale && <div className={s.fullPlayer}>
           <button className={s.demoPlay} onClick={() => void toggleDemo()}>
             <span className={s.playDisc}><Icon kind={fullPlaying ? "pause" : "play"} /></span>

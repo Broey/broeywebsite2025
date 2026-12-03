@@ -7,35 +7,33 @@ import type { RecordSleeve } from "./notes";
 import s from "./collaboration-reveal.module.css";
 
 const excerptLength = 12;
-type SoundProps = { master: string; onPlayback: (active: boolean) => void };
-
-function RecordExcerpt({ src, start, master, onPlayback }: SoundProps & { src: string; start: number }) {
+function RecordExcerpt({ src, start, master }: { src: string; start: number; master: string }) {
   const player = useAudioPlayer();
   const clip = useRef<HTMLAudioElement>(null);
-  const stop = useRef<(() => void) | null>(null);
+  const stop = useRef<((resume?: boolean) => void) | null>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  useLayoutEffect(() => () => stop.current?.(), []);
+  useLayoutEffect(() => () => stop.current?.(true), []);
 
   function listen() {
-    if (stop.current) { stop.current(); return; }
+    if (stop.current) { stop.current(true); return; }
     const audio = clip.current;
     if (!audio) return;
     const resumeDemo = player.currentTrack?.src === master && (player.isPlaying || player.isLoading);
     const end = start + excerptLength;
     let frame = 0;
 
-    function finish() {
+    function finish(resume = true) {
       if (stop.current !== finish || !audio) return;
       stop.current = null;
+      release();
       cancelAnimationFrame(frame);
-      audio.onpause = audio.onended = audio.onerror = audio.ontimeupdate = null;
+      audio.onloadedmetadata = audio.onpause = audio.onended = audio.onerror = audio.ontimeupdate = null;
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
       setPlaying(false);
-      onPlayback(false);
-      if (resumeDemo) player.togglePlayback();
+      if (resume && resumeDemo) player.togglePlayback();
     }
     function update() {
       if (stop.current !== finish || !audio) return;
@@ -54,18 +52,18 @@ function RecordExcerpt({ src, start, master, onPlayback }: SoundProps & { src: s
       setFailed(true);
     }
 
+    const release = player.startLocalPlayback(() => finish(false));
     stop.current = finish;
     setFailed(false);
     setPlaying(true);
-    onPlayback(true);
-    player.pausePlayback();
     audio.volume = 0;
     audio.muted = player.isMuted;
-    audio.src = src + "#t=" + start + "," + end;
-    audio.currentTime = start;
+    // Seek when the media is ready while keeping play() in the tap handler.
+    audio.onloadedmetadata = () => { audio.currentTime = start; };
+    audio.src = src;
     audio.ontimeupdate = update;
     audio.onpause = () => { if (audio.paused) finish(); };
-    audio.onended = finish;
+    audio.onended = () => finish();
     audio.onerror = fail;
     void audio.play().catch(fail);
     frame = requestAnimationFrame(tick);
@@ -81,8 +79,8 @@ function RecordExcerpt({ src, start, master, onPlayback }: SoundProps & { src: s
   </>;
 }
 
-export function CollaborationReveal({ record, heading, master, onPlayback }: SoundProps & {
-  record: RecordSleeve; heading: RefObject<HTMLHeadingElement | null>;
+export function CollaborationReveal({ record, heading, master }: {
+  record: RecordSleeve; heading: RefObject<HTMLHeadingElement | null>; master: string;
 }) {
   const [revealed, setRevealed] = useState(false);
   useLayoutEffect(() => { if (revealed) heading.current?.focus({ preventScroll: true }); }, [heading, revealed]);
@@ -112,7 +110,7 @@ export function CollaborationReveal({ record, heading, master, onPlayback }: Sou
         <p className={s.credit}>Broey. × {story.artist}</p>
         <p className={s.detail}>{forest ? "Trading ideas with him for a record of our own felt surreal." : "A couple of hours later, we had most of the record."}</p>
         {!forest && <p className={s.reflection}>{story.reflection}</p>}
-        {record.audio && <RecordExcerpt src={record.audio} start={forest ? 32.4 : 33} master={master} onPlayback={onPlayback} />}
+        {record.audio && <RecordExcerpt src={record.audio} start={forest ? 32.4 : 33} master={master} />}
       </> : <>
         <p className={s.origin}>{story.origin}</p>
         <p className={s.turn}>{forest ? "More than a decade later…" : "Years later, he sent me a demo."}</p>

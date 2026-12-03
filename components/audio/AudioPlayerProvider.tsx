@@ -68,6 +68,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const musicPreferences = useMusicPreferenceStore();
   const intentionalPlayRef = useRef<string | undefined>(undefined);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const stopLocalPlaybackRef = useRef<(() => void) | null>(null);
   const continuePlaybackRef = useRef(false);
   const previousPathnameRef = useRef(pathname);
   const previousVolumeRef = useRef(DEFAULT_VOLUME);
@@ -163,7 +164,14 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     audio.muted = isMuted;
   }, [isMuted, volume]);
 
+  const stopLocalPlayback = useCallback(() => {
+    const stop = stopLocalPlaybackRef.current;
+    stopLocalPlaybackRef.current = null;
+    stop?.();
+  }, []);
+
   const requestPlayback = useCallback((audio: HTMLAudioElement) => {
+    stopLocalPlayback();
     setIsLoading(audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA);
 
     return audio.play().then(() => {
@@ -185,7 +193,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setIsPlaying(false);
       setIsLoading(false);
     });
-  }, [audioAnalyticsSession, currentTrackKey, recommendationAttribution, trackAudioEvent, rememberIntentionalPlayback]);
+  }, [audioAnalyticsSession, currentTrackKey, recommendationAttribution, trackAudioEvent, rememberIntentionalPlayback, stopLocalPlayback]);
 
   useEffect(() => {
     if (previousPathnameRef.current === pathname) {
@@ -248,6 +256,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    stopLocalPlayback();
     const audio = audioRef.current;
     const nextQueue = normalizeQueue(queue, startIndex);
     const nextTrack = nextQueue.tracks[nextQueue.activeIndex];
@@ -270,7 +279,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setHasEnded(false);
     setHasError(false);
     setPendingPlay(waitForMetadata);
-  }, [currentQueue?.activeIndex, currentQueue?.queueId, currentTrack?.src, hasEnded, pathname, recommendationAttribution, audioAnalyticsSession]);
+  }, [currentQueue?.activeIndex, currentQueue?.queueId, currentTrack?.src, hasEnded, pathname, recommendationAttribution, audioAnalyticsSession, stopLocalPlayback]);
 
   const playTrack = useCallback((track: GlobalAudioTrack) => {
     // Commit the source before playing, while the initiating user gesture is active.
@@ -347,6 +356,15 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setIsPlaying(false);
     setIsLoading(false);
   }, []);
+
+  const startLocalPlayback = useCallback((stop: () => void) => {
+    stopLocalPlayback();
+    pausePlayback();
+    stopLocalPlaybackRef.current = stop;
+    return () => {
+      if (stopLocalPlaybackRef.current === stop) stopLocalPlaybackRef.current = null;
+    };
+  }, [pausePlayback, stopLocalPlayback]);
 
   const togglePlayback = useCallback((recommendation?: RecommendationContext) => {
     const audio = audioRef.current;
@@ -453,6 +471,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setPlayerVolume,
     toggleMute,
     pausePlayback,
+    startLocalPlayback,
     togglePlayback,
   }), [
     currentQueue,
@@ -479,6 +498,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     setPlayerVolume,
     toggleMute,
     pausePlayback,
+    startLocalPlayback,
     togglePlayback,
   ]);
 
@@ -490,6 +510,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         src={currentTrack?.src}
         preload={pendingPlay ? "auto" : "metadata"}
         data-broey-global-audio
+        onPlay={(event) => {
+          if (!event.currentTarget.paused) stopLocalPlayback();
+        }}
         onLoadStart={() => {
           setPlaylistPromptTrack(undefined);
           setCurrentTime(0);

@@ -23,7 +23,7 @@ export default async function WrappedPage({
   const published = publishedWrappedAudio();
   const localReview = !published && allowWrappedReview((await headers()).get("host"));
   if (!published && !localReview) notFound();
-  const soundtrack = published || { mix: process.env.WRAPPED_MIX_PATH ? "/api/wrapped/2026/mix" : null, master: "/api/wrapped/2026/master" };
+  const master = published?.master ?? "/api/wrapped/2026/master";
   const { scene, ahead, sculpture, ending, clouds, listening, collaboration, motion } = await searchParams;
   const records = ["blu", "free", "only-u", "vultures"].flatMap((slug) => {
     const entry = releases.find((release) => release.slug === slug && isPublishedRelease(release));
@@ -34,5 +34,5 @@ export default async function WrappedPage({
 
   const originalEnding = localReview && ending === "original";
   const chapters = editionChapters(records, localReview && (collaboration === "original" || collaboration === "stories"), localReview ? ahead : undefined);
-  return <FieldNotes baselineMotion={localReview && motion === "baseline"} chapters={chapters} separatedFallback={localReview && collaboration === "separated"} originalCollaboration={localReview && collaboration === "original"} originalListening={localReview && listening === "original"} nightEnding={!originalEnding} stillClouds={localReview && clouds === "still"} originalSculpture={localReview && sculpture === "original"} soundtrack={soundtrack} initial={initialScene(chapters, scene)} records={records} />;
+  return <FieldNotes baselineMotion={localReview && motion === "baseline"} chapters={chapters} separatedFallback={localReview && collaboration === "separated"} originalCollaboration={localReview && collaboration === "original"} originalListening={localReview && listening === "original"} nightEnding={!originalEnding} stillClouds={localReview && clouds === "still"} originalSculpture={localReview && sculpture === "original"} master={master} initial={initialScene(chapters, scene)} records={records} />;
 }

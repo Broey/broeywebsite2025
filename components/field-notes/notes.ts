@@ -45,7 +45,7 @@ const notes = [
       "Before you go, one more thing.",
     ],
   },
-  { id: "skies", label: "The soundtrack", title: "Through Open Skies", text: "I went back to an old demo late this year and reworked it. I saved the full track for this moment. Thanks for sticking around to hear it." },
+  { id: "skies", label: "Exclusive first listen", title: "Through Open Skies", text: "I went back to an old demo late this year and reworked it. I saved the full track for this moment. Thanks for sticking around to hear it." },
 ] as const;
 
 export type ChapterNote = (typeof notes)[number] | typeof combinedCollaboration | typeof originalAhead | typeof studioAhead;

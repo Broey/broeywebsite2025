@@ -32,7 +32,7 @@ test("the unreleased review requires development, explicit opt-in and a loopback
   }
 });
 
-test("public Wrapped requires authorisation, the launch boundary and both hosted assets", async (t) => {
+test("public Wrapped requires authorisation, the launch boundary and a hosted master", async (t) => {
   const { publishedWrappedAudio } = await import("../lib/wrapped-publication.ts");
   const keys = ["BROEY_WRAPPED_2026_LIVE", "BROEY_WRAPPED_2026_MASTER_URL", "BROEY_WRAPPED_2026_MIX_URL", "SITE_VISIBILITY", "SITE_PASSCODE"];
   const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
@@ -47,25 +47,22 @@ test("public Wrapped requires authorisation, the launch boundary and both hosted
   const midnightEastern = Date.parse("2026-12-04T05:00:00Z");
   process.env.SITE_VISIBILITY = "public";
   process.env.BROEY_WRAPPED_2026_MASTER_URL = master;
-  process.env.BROEY_WRAPPED_2026_MIX_URL = mix;
+  delete process.env.BROEY_WRAPPED_2026_MIX_URL;
   delete process.env.BROEY_WRAPPED_2026_LIVE;
   assert.equal(publishedWrappedAudio(midnightEastern), null);
   process.env.BROEY_WRAPPED_2026_LIVE = "1";
   assert.equal(publishedWrappedAudio(midnightEastern - 1), null);
-  assert.deepEqual(publishedWrappedAudio(midnightEastern), { master, mix });
-  for (const value of ["", "file:///private/master.mp3", "http://example.test/master.mp3"]) {
-    process.env.BROEY_WRAPPED_2026_MASTER_URL = value;
+  assert.deepEqual(publishedWrappedAudio(midnightEastern), { master });
+  for (const value of [undefined, "", "bad-url", "file:///private/master.mp3", "http://example.test/master.mp3", "https://user:secret@example.test/master.mp3"]) {
+    if (value === undefined) delete process.env.BROEY_WRAPPED_2026_MASTER_URL;
+    else process.env.BROEY_WRAPPED_2026_MASTER_URL = value;
     assert.equal(publishedWrappedAudio(midnightEastern), null);
   }
   process.env.BROEY_WRAPPED_2026_MASTER_URL = master;
-  delete process.env.BROEY_WRAPPED_2026_MIX_URL;
-  assert.equal(publishedWrappedAudio(midnightEastern), null);
-  for (const value of [master, "http://example.test/mix.mp3", "https://user:secret@example.test/mix.mp3"]) {
+  for (const value of [mix, master, "http://example.test/mix.mp3"]) {
     process.env.BROEY_WRAPPED_2026_MIX_URL = value;
-    assert.equal(publishedWrappedAudio(midnightEastern), null);
+    assert.deepEqual(publishedWrappedAudio(midnightEastern), { master });
   }
-  process.env.BROEY_WRAPPED_2026_MIX_URL = mix;
-  assert.deepEqual(publishedWrappedAudio(midnightEastern), { master, mix });
   process.env.SITE_VISIBILITY = "private";
   process.env.SITE_PASSCODE = "test-only";
   assert.equal(publishedWrappedAudio(midnightEastern), null);

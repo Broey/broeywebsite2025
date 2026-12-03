@@ -11,7 +11,5 @@ function httpsAudio(value: string | undefined) {
 export function publishedWrappedAudio(now = Date.now()) {
   if (now < launchAt || process.env.BROEY_WRAPPED_2026_LIVE !== "1" || isSitePrivate()) return null;
   const master = httpsAudio(process.env.BROEY_WRAPPED_2026_MASTER_URL);
-  const mix = httpsAudio(process.env.BROEY_WRAPPED_2026_MIX_URL);
-  if (!master || !mix || master === mix) return null;
-  return { master, mix };
+  return master ? { master } : null;
 }

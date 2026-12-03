@@ -5,7 +5,7 @@ import { LightSculpture } from "./LightSculpture";
 import { Icon } from "./Icon";
 import { NightSky } from "./night/NightSky";
 import { RibbonLight } from "./RibbonLight";
-import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Dispatch, type SetStateAction } from "react";
 import type { RecordSleeve } from "./notes";
 import { useChapterCycle } from "./useChapterCycle";
 import s from "./notes.module.css";
@@ -38,29 +38,23 @@ function CycleToggle({ cycle, items, disabled = false }: {
   </button>;
 }
 
-export function Sleeves({ records, onPlayback, inactive }: { records: RecordSleeve[]; onPlayback: (active: boolean) => void; inactive: boolean }) {
+export function Sleeves({ records, inactive }: { records: RecordSleeve[]; inactive: boolean }) {
   const player = useAudioPlayer();
   const cycle = useChapterCycle(records.length, recordInterval, inactive || player.isPlaying);
   const { selected } = cycle;
   const startedHere = useRef(false);
-  const pause = player.pausePlayback;
   const start = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const entry = records[selected];
   const active = Boolean(entry?.audio && entry.audio === player.currentTrack?.src);
   const playing = active && player.isPlaying;
-  useEffect(() => { onPlayback(playing); }, [playing, onPlayback]);
-  useEffect(() => () => {
-    if (startedHere.current) pause();
-    onPlayback(false);
-  }, [pause, onPlayback]);
   if (!entry) return null;
 
   function choose(index: number) {
     cycle.pause();
     const next = (index + records.length) % records.length;
     if (next === selected) return;
-    if (startedHere.current) pause();
+    if (active && startedHere.current) player.pausePlayback();
     startedHere.current = false;
     cycle.select(next);
   }
@@ -229,25 +223,33 @@ export function Workbench({ inactive }: { inactive: boolean }) {
 export const initialKick = [true, false, false, false, true, false, true, false];
 export const kickStepMs = 250; // Eighth notes at 120 BPM.
 
-export function Rhythm({ steps, setSteps, onAudition }: {
+export function Rhythm({ steps, setSteps }: {
   steps: boolean[];
   setSteps: Dispatch<SetStateAction<boolean[]>>;
-  onAudition: (playing: boolean) => void;
 }) {
+  const { startLocalPlayback } = useAudioPlayer();
   const [playing, setPlaying] = useState(false);
   const [cursor, setCursor] = useState(-1);
   const [error, setError] = useState(false);
-  const audio = useRef<AudioContext | null>(null);
+  const stop = useRef<(() => void) | null>(null);
   const pattern = useRef(steps);
   useEffect(() => { pattern.current = steps; }, [steps]);
-  useEffect(() => () => { void audio.current?.close(); }, []);
-  useEffect(() => {
-    if (!playing) return;
-    onAudition(true);
+  useLayoutEffect(() => () => stop.current?.(), []);
+
+  async function toggle() {
+    if (stop.current) { stop.current(); return; }
+    let ctx: AudioContext;
+    try {
+      ctx = new AudioContext();
+    } catch {
+      setError(true);
+      return;
+    }
+    const output = ctx.createGain();
+    output.connect(ctx.destination);
+    let timer: number | undefined;
     let step = 0;
     function tick() {
-      const ctx = audio.current;
-      if (!ctx) return;
       setCursor(step);
       if (pattern.current[step]) {
         const kick = ctx.createOscillator();
@@ -258,24 +260,35 @@ export function Rhythm({ steps, setSteps, onAudition }: {
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.exponentialRampToValueAtTime(0.32, now + 0.005);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-        kick.connect(gain).connect(ctx.destination);
+        kick.connect(gain).connect(output);
         kick.start(now);
         kick.stop(now + 0.21);
       }
       step = (step + 1) % pattern.current.length;
     }
-    tick();
-    const timer = window.setInterval(tick, kickStepMs);
-    return () => { window.clearInterval(timer); onAudition(false); };
-  }, [playing, onAudition]);
-  async function toggle() {
-    if (playing) { setPlaying(false); setCursor(-1); return; }
+    function finish() {
+      stop.current = null;
+      release();
+      window.clearInterval(timer);
+      output.disconnect();
+      void ctx.close();
+      setPlaying(false);
+      setCursor(-1);
+    }
+    const release = startLocalPlayback(finish);
+    stop.current = finish;
+    setError(false);
+    setPlaying(true);
     try {
-      audio.current ??= new AudioContext();
-      await audio.current.resume();
-      setError(false);
-      setPlaying(true);
-    } catch { setError(true); }
+      await ctx.resume();
+      if (stop.current !== finish) return;
+      tick();
+      timer = window.setInterval(tick, kickStepMs);
+    } catch {
+      if (stop.current !== finish) return;
+      finish();
+      setError(true);
+    }
   }
   return <section className={s.machine} aria-labelledby="kick-heading" aria-describedby="kick-instruction">
     <div className={s.machineTop}><h2 id="kick-heading">Kick sequencer</h2><span>120 BPM</span></div>
