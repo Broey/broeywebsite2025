@@ -33,8 +33,8 @@ test("the unreleased review requires development, explicit opt-in and a loopback
 });
 
 test("public Wrapped requires authorisation, the launch boundary and a hosted master", async (t) => {
-  const { publishedWrappedAudio } = await import("../lib/wrapped-publication.ts");
-  const keys = ["BROEY_WRAPPED_2026_LIVE", "BROEY_WRAPPED_2026_MASTER_URL", "BROEY_WRAPPED_2026_MIX_URL", "SITE_VISIBILITY", "SITE_PASSCODE"];
+  const { hostedWrappedMasterUrl, publishedWrappedAudio } = await import("../lib/wrapped-publication.ts");
+  const keys = ["BROEY_WRAPPED_2026_LIVE", "BROEY_WRAPPED_2026_MASTER_URL", "BROEY_WRAPPED_2026_MASTER_KEY", "BROEY_WRAPPED_2026_MIX_URL", "SITE_VISIBILITY", "SITE_PASSCODE"];
   const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   t.after(() => {
     for (const [key, value] of Object.entries(original)) {
@@ -63,6 +63,14 @@ test("public Wrapped requires authorisation, the launch boundary and a hosted ma
     process.env.BROEY_WRAPPED_2026_MIX_URL = value;
     assert.deepEqual(publishedWrappedAudio(midnightEastern), { master });
   }
+  process.env.BROEY_WRAPPED_2026_MASTER_URL = hostedWrappedMasterUrl;
+  delete process.env.BROEY_WRAPPED_2026_MASTER_KEY;
+  assert.equal(publishedWrappedAudio(midnightEastern), null);
+  process.env.BROEY_WRAPPED_2026_MASTER_KEY = "invalid";
+  assert.equal(publishedWrappedAudio(midnightEastern), null);
+  process.env.BROEY_WRAPPED_2026_MASTER_KEY = "ab".repeat(32);
+  assert.equal(publishedWrappedAudio(midnightEastern - 1), null);
+  assert.deepEqual(publishedWrappedAudio(midnightEastern), { master: hostedWrappedMasterUrl });
   process.env.SITE_VISIBILITY = "private";
   process.env.SITE_PASSCODE = "test-only";
   assert.equal(publishedWrappedAudio(midnightEastern), null);

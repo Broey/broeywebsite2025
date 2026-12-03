@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createDecipheriv } from "node:crypto";
 import { isOnlyUReleased } from "@/content/only-u-campaign";
+import { decryptReleaseAudio } from "@/lib/encrypted-release-audio";
 import { scheduledAudioResponse } from "@/lib/scheduled-release-audio";
 
 export const runtime = "nodejs";
@@ -16,9 +16,7 @@ async function serve(request: Request, head = false) {
     return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   const encrypted = await readFile(join(process.cwd(), "assets/releases/only-u.mp3.enc"));
-  const decipher = createDecipheriv("aes-256-gcm", Buffer.from(key, "hex"), encrypted.subarray(0, 12));
-  decipher.setAuthTag(encrypted.subarray(12, 28));
-  const audio = Buffer.concat([decipher.update(encrypted.subarray(28)), decipher.final()]);
+  const audio = decryptReleaseAudio(encrypted, key);
   return scheduledAudioResponse(audio, request.headers.get("range"), head);
 }
 
