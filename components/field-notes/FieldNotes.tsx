@@ -298,9 +298,9 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
               onChange={e => player.seekTo(+e.target.value)} /><span>{clock(duration)}</span></label>}
         </div>}
         {finale && <div className={s.finaleLinks}>
-          <Link href="/journal/2026-in-retrospect">Read the full retrospective <Icon kind="outward" /></Link>
+          <Link href="/journal/2026-in-retrospect">Read the full journal entry <Icon kind="outward" /></Link>
           <Link href={musicPath} onClick={trackMusicOpen} onAuxClick={event => { if (event.button === 1) trackMusicOpen(); }}>
-            Explore more music <Icon kind="outward" />
+            Explore my music <Icon kind="outward" />
           </Link>
         </div>}
       </div>
