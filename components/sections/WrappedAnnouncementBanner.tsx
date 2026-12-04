@@ -22,7 +22,7 @@ export function WrappedAnnouncementBanner() {
       <span>{" — "}</span>
       <span className={styles.action}>
         Explore<span className={styles.mobileCopy}> the year</span>{" "}
-        <span aria-hidden="true">↗</span>
+        <span aria-hidden="true">→</span>
       </span>
     </Link>
   );

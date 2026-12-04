@@ -6,26 +6,26 @@
   margin-inline-start: calc(50% - 50cqw);
   min-block-size: 40px;
   padding: 10px 16px;
-  border-bottom: 1px solid #383344;
-  background: #1e1c24;
-  color: #d0cdd6;
+  border-bottom: var(--border-card);
+  background: var(--surface-card);
+  color: var(--color-muted);
   font-size: 0.8125rem;
   line-height: 1.45;
   text-align: center;
 }
 
 .title {
-  color: #f4f2ed;
+  color: var(--color-text);
   font-weight: 700;
 }
 
 .action {
-  color: #b6abff;
+  color: var(--color-amber);
   font-weight: 650;
 }
 
 .banner:is(:hover, :focus-visible) {
-  background: #242231;
+  background-color: var(--color-panel-strong);
 }
 
 .banner:is(:hover, :focus-visible) .action {
@@ -34,7 +34,7 @@
 }
 
 .banner:focus-visible {
-  outline: 2px solid #b6abff;
+  outline: 2px solid var(--color-amber);
   outline-offset: -2px;
 }
 
