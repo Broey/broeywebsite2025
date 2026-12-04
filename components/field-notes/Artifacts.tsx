@@ -246,6 +246,7 @@ export function Rhythm({ steps, setSteps }: {
       return;
     }
     const output = ctx.createGain();
+    output.gain.value = 10 ** (8 / 20); // Raise the sequencer output by 8 dB.
     output.connect(ctx.destination);
     let timer: number | undefined;
     let step = 0;
