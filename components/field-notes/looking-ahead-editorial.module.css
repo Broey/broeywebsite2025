@@ -106,7 +106,7 @@
 }
 @media (max-width: 700px) and (min-height: 720px) and (orientation: portrait) {
   .stage {
-    grid-template-rows: auto minmax(min-content,1.3fr) auto minmax(16px,.33fr) auto minmax(0,.12fr);
+    grid-template-rows: auto minmax(min-content,1.3fr) auto minmax(16px,.355fr) auto minmax(0,.095fr);
     grid-template-areas: "label" "year" "note" "." "cue" ".";
   }
 }
