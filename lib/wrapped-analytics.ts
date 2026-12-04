@@ -5,7 +5,7 @@ type EventDetails<Name extends WrappedEvent> = Omit<AnalyticsEventMap[Name],
   "campaign" | "source_surface" | "page_path" | "utm_campaign" | "utm_source" | "utm_medium" | "utm_content" | "utm_term">;
 
 const campaign = "wrapped_2026";
-const surfaces = { wrapped: "/wrapped/2026", wrapped_journal: "/journal/2026-in-retrospect" } as const;
+const surfaces = { home: "/", wrapped: "/wrapped/2026", wrapped_journal: "/journal/2026-in-retrospect" } as const;
 const keyPrefix = "broey-wrapped-2026:";
 const recorded = new Set<string>();
 let attribution: "newsletter" | "instagram" | undefined;

@@ -38,7 +38,7 @@ type AudioEventProperties = Omit<RecommendationAudioProperties, "source_surface"
   genre?: string;
 };
 
-export type WrappedSurface = "wrapped" | "wrapped_journal";
+export type WrappedSurface = "home" | "wrapped" | "wrapped_journal";
 
 type WrappedProperties = CampaignAttributionProperties & {
   campaign: "wrapped_2026";
@@ -46,6 +46,7 @@ type WrappedProperties = CampaignAttributionProperties & {
 };
 
 export type AnalyticsEventMap = {
+  wrapped_home_banner_click: WrappedProperties & { source_surface: "home" };
   wrapped_start: WrappedProperties;
   wrapped_chapter_view: WrappedProperties & { chapter_id: string; chapter_number: number };
   wrapped_complete: WrappedProperties & { chapter_count: number };

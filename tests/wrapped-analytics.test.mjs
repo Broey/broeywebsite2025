@@ -45,10 +45,19 @@ test("Wrapped events reuse Umami, deduplicate, honor opt-out and send only campa
     umami: { track: (...args) => { calls.push(args); } },
   };
   try {
+    const externalEntry = window.location.search;
+    window.location.search = "";
     local.set("umami.disabled", "1");
+    trackWrappedEvent("wrapped_home_banner_click", "home", {});
     trackWrappedEvent("wrapped_start", "wrapped", {});
     assert.equal(calls.length, 0);
     local.clear();
+    trackWrappedEvent("wrapped_home_banner_click", "home", {});
+    trackWrappedEvent("wrapped_home_banner_click", "home", {});
+    assert.deepEqual(calls.splice(0), [["wrapped_home_banner_click", {
+      campaign: "wrapped_2026", source_surface: "home", page_path: "/",
+    }]]);
+    window.location.search = externalEntry;
     trackWrappedEvent("wrapped_start", "wrapped", {});
     trackWrappedEvent("wrapped_start", "wrapped", {});
     window.location.search = "?utm_campaign=only-u&utm_source=private%40example.com";

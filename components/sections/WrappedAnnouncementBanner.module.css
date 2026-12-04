@@ -1,0 +1,58 @@
+.banner {
+  display: block;
+  inline-size: 100vw;
+  inline-size: 100cqw;
+  margin-inline-start: calc(50% - 50vw);
+  margin-inline-start: calc(50% - 50cqw);
+  min-block-size: 40px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #383344;
+  background: #1e1c24;
+  color: #d0cdd6;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.title {
+  color: #f4f2ed;
+  font-weight: 700;
+}
+
+.action {
+  color: #b6abff;
+  font-weight: 650;
+}
+
+.banner:is(:hover, :focus-visible) {
+  background: #242231;
+}
+
+.banner:is(:hover, :focus-visible) .action {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.banner:focus-visible {
+  outline: 2px solid #b6abff;
+  outline-offset: -2px;
+}
+
+.mobileCopy {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .banner {
+    min-block-size: 44px;
+    padding-block: 12px;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .mobileCopy {
+    display: inline;
+  }
+}
