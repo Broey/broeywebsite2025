@@ -49,6 +49,7 @@ test("Wrapped events reuse Umami, deduplicate, honor opt-out and send only campa
     window.location.search = "";
     local.set("umami.disabled", "1");
     trackWrappedEvent("wrapped_home_banner_click", "home", {});
+    trackWrappedEvent("wrapped_music_open", "wrapped_finale", { destination_path: "/music" });
     trackWrappedEvent("wrapped_start", "wrapped", {});
     assert.equal(calls.length, 0);
     local.clear();
@@ -64,10 +65,16 @@ test("Wrapped events reuse Umami, deduplicate, honor opt-out and send only campa
     const link = { release_slug: "only-u", destination_type: "release_page" };
     trackWrappedEvent("wrapped_release_click", "wrapped_journal", link, "wrapped_journal:only-u");
     trackWrappedEvent("wrapped_release_click", "wrapped_journal", link, "wrapped_journal:only-u");
-    assert.deepEqual(calls.map(([event]) => event), ["wrapped_start", "wrapped_release_click"]);
+    trackWrappedEvent("wrapped_music_open", "wrapped_finale", { destination_path: "/music" });
+    trackWrappedEvent("wrapped_music_open", "wrapped_finale", { destination_path: "/music" });
+    assert.deepEqual(calls.map(([event]) => event), ["wrapped_start", "wrapped_release_click", "wrapped_music_open"]);
     assert.deepEqual(calls[1][1], {
       campaign: "wrapped_2026", source_surface: "wrapped_journal", page_path: "/journal/2026-in-retrospect",
       utm_campaign: "wrapped_2026", utm_source: "newsletter", utm_medium: "email", ...link,
+    });
+    assert.deepEqual(calls[2][1], {
+      campaign: "wrapped_2026", source_surface: "wrapped_finale", page_path: "/wrapped/2026",
+      destination_path: "/music", utm_campaign: "wrapped_2026", utm_source: "newsletter", utm_medium: "email",
     });
   } finally {
     delete globalThis.window;

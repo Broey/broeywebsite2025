@@ -24,6 +24,12 @@ import { trackWrappedEvent, WrappedProgress } from "@/lib/wrapped-analytics";
 
 const number = (n: number) => String(n).padStart(2, "0");
 const clock = (n: number) => Math.floor(n / 60) + ":" + number(Math.floor(n % 60));
+const musicPath = "/music";
+
+function trackMusicOpen() {
+  trackWrappedEvent("wrapped_music_open", "wrapped_finale", { destination_path: musicPath });
+}
+
 // List pairs in reading order so reversing a turn uses the same visual material.
 const chapterHandoffs: Record<string, string> = {
   "learning/workflow": "beats",
@@ -87,7 +93,6 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
   const skyScene = finale || (note.id === "ahead" && note.artwork === "sky");
   const night = skyScene && nightEnding;
   const canSeek = ownsDemo && player.hasMetadata && duration > 0;
-  const journalLink = finale && <Link className={s.journalLink} href="/journal/2026-in-retrospect">Read the full retrospective <Icon kind="outward" /></Link>;
   const count = notes.length - 1;
 
   const stopTransition = useCallback(() => {
@@ -291,9 +296,13 @@ export function FieldNotes({ chapters: notes, initial, records, baselineMotion, 
             <input type="range" min={0} max={duration} step="0.1" value={time} aria-label="Full track position"
               disabled={night && !canSeek} aria-valuetext={`${clock(time)} of ${clock(duration)}`}
               onChange={e => player.seekTo(+e.target.value)} /><span>{clock(duration)}</span></label>}
-          {!night && journalLink}
         </div>}
-        {night && journalLink}
+        {finale && <div className={s.finaleLinks}>
+          <Link href="/journal/2026-in-retrospect">Read the full retrospective <Icon kind="outward" /></Link>
+          <Link href={musicPath} onClick={trackMusicOpen} onAuxClick={event => { if (event.button === 1) trackMusicOpen(); }}>
+            Explore more music <Icon kind="outward" />
+          </Link>
+        </div>}
       </div>
       {!studioAhead && !skyScene && <div className={s.artBoard} data-listening-art={listeningLayout || undefined}><div className={s.artInner}>{art()}</div></div>}
       </>}

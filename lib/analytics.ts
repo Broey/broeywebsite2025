@@ -38,7 +38,7 @@ type AudioEventProperties = Omit<RecommendationAudioProperties, "source_surface"
   genre?: string;
 };
 
-export type WrappedSurface = "home" | "wrapped" | "wrapped_journal";
+export type WrappedSurface = "home" | "wrapped" | "wrapped_finale" | "wrapped_journal";
 
 type WrappedProperties = CampaignAttributionProperties & {
   campaign: "wrapped_2026";
@@ -53,6 +53,7 @@ export type AnalyticsEventMap = {
   wrapped_track_play: WrappedProperties & { track_slug: "through-open-skies" };
   wrapped_track_complete: WrappedProperties & { track_slug: "through-open-skies" };
   wrapped_journal_open: WrappedProperties;
+  wrapped_music_open: WrappedProperties & { source_surface: "wrapped_finale"; destination_path: "/music" };
   wrapped_release_click: WrappedProperties & { release_slug: string; destination_type: "release_page" };
   personalization_change: { enabled: boolean; source_surface: "music_catalog" };
   recommendation_impression: RecommendationContext & {

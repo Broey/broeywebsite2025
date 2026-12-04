@@ -73,6 +73,8 @@
 }
 .cue {
   grid-area: cue;
+  position: relative;
+  inset-block-start: -8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
