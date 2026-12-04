@@ -104,6 +104,12 @@
   .note p { margin-top: clamp(13px,2.5svh,25px); line-height: 1.45; }
   .cue { text-wrap: balance; }
 }
+@media (max-width: 700px) and (min-height: 720px) and (orientation: portrait) {
+  .stage {
+    grid-template-rows: auto minmax(min-content,1.3fr) auto minmax(16px,.315fr) auto minmax(0,.135fr);
+    grid-template-areas: "label" "year" "note" "." "cue" ".";
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .paper::after { animation: studioLight 15s ease-in-out infinite alternate; }
   .year i { animation: settle 1.8s cubic-bezier(.16,.72,.28,1) both; }
