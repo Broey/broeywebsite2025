@@ -264,3 +264,7 @@ If you prefer, you can run the script directly and pass args without npm parsing
 node scripts/asset-sync.mjs --source "D:\Broey\Broey Website 2025\Assets" --dry-run
 node scripts/asset-sync.mjs "D:\Broey\Broey Website 2025\Assets" --dry-run
 ```
+
+## QA evidence and Git hygiene
+
+Use an external QA directory for screenshots, recordings, traces, PDFs and disposable browser profiles. Set `BROEY_QA_OUTPUT_ROOT` to select the parent for unique run directories. The default is `broey-qa` in the operating system’s temporary directory. Run `npm run check:staged-artifacts` before committing and `npm run qa:inventory` to review temporary runs. The [QA artifact policy](docs/launch-readiness/QA_ARTIFACTS.md) covers overrides, report promotion, retention, opt-in hooks and advisory CI.

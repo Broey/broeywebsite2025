@@ -1,10 +1,10 @@
 import fs from "node:fs/promises";
-import path from "node:path";
+import qaOutput from "./lib/qa-output.cjs";
 import { pressItemsForRelease } from "../content/press.ts";
 import { releases } from "../content/releases.ts";
 
-const baseUrl = new URL(process.argv[2] ?? "http://127.0.0.1:3000");
-const outputPath = path.resolve(process.cwd(), "reports/phase-5-rendered-content-audit.json");
+const output = qaOutput.renderedAuditOutput("content-rendered-audit", "phase-5-rendered-content-audit.json");
+const { baseUrl } = output;
 const approvedHomepageCopy = "Learn more about Broey and explore music and releases spanning house, UK garage, breakbeats, and more.";
 const approvedMusicCopy = "Explore selected Broey releases with playback, credits, and platform links, organized across current and earlier catalog eras.";
 const approvedEdmReviewerSummary = "EDM Reviewer highlighted Fragments’ vocal choices, deep-house elements, stylistic variety, and the saxophone on “Breathing Room.”";
@@ -214,8 +214,8 @@ const audit = {
   },
 };
 
-await fs.writeFile(outputPath, `${JSON.stringify(audit, null, 2)}\n`, "utf8");
+await fs.writeFile(output.file(), `${JSON.stringify(audit, null, 2)}\n`, "utf8");
 console.log(JSON.stringify(audit.summary, null, 2));
-console.log(`Wrote ${outputPath}`);
+output.finish();
 
 if (failures.length) process.exitCode = 1;

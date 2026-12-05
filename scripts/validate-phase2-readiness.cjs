@@ -2,11 +2,12 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { openRun } = require("./lib/qa-output.cjs");
 const origin = process.env.PHASE2_TEST_ORIGIN || "http://127.0.0.1:3227";
 const privateBuildDir = process.env.PHASE2_PRIVATE_BUILD_DIR;
 const isPrivate = Boolean(privateBuildDir) || process.env.PHASE2_TEST_MODE === "private";
 const mode = isPrivate ? "private" : "public";
-const reportDir = process.env.PHASE2_REPORT_DIR || "reports";
+let run;
 const expectedSiteOrigin = new URL(process.env.DISCOVERY_EXPECTED_SITE_ORIGIN || "https://broey.net").origin;
 const target = new URL(origin);
 assert.ok(target.protocol === "http:" && ["localhost", "127.0.0.1"].includes(target.hostname), "Only loopback HTTP servers are permitted");
@@ -25,7 +26,7 @@ function robotsGroups(text) {
 }
 
 async function main() {
-  await fs.mkdir(reportDir, { recursive: true });
+  run = openRun("phase2-readiness", process.env.PHASE2_REPORT_DIR, { browser: !privateBuildDir });
   if (privateBuildDir) {
     // Noninteractive fallback: inspect real private build output and invoke its sitemap handler.
     assert.equal(process.env.SITE_VISIBILITY, "private");
@@ -150,7 +151,7 @@ async function main() {
       const layout = await page.evaluate(() => ({ viewport: innerWidth, contentWidth: document.documentElement.scrollWidth, horizontalOverflow: document.documentElement.scrollWidth > innerWidth, paragraphFont: getComputedStyle(document.querySelector(".release-detail-copy p")).fontSize }));
       assert.equal(layout.horizontalOverflow, false, `${width}px overflow`);
       report.layouts.push({ width, ...layout });
-      if (width === 1440 || width === 390) await page.screenshot({ path: path.join(reportDir, `discovery-analytics-phase-2-rights-${mode}-${width}.png`), fullPage: true });
+      if (width === 1440 || width === 390) await page.screenshot({ path: run.file(`discovery-analytics-phase-2-rights-${mode}-${width}.png`), fullPage: true });
       await page.locator('nav[aria-label="Footer navigation"] a[href="/privacy"]').click();
       await page.waitForURL(`${origin}/privacy`);
       assert.match(await page.locator("main").innerText(), /Optional music personalization on this device/i);
@@ -174,8 +175,10 @@ async function main() {
 }
 
 main().catch((error) => { report.failure = error.stack; process.exitCode = 1; }).finally(async () => {
-  await fs.mkdir(reportDir, { recursive: true });
-  const reportPath = path.join(reportDir, privateBuildDir ? "discovery-analytics-phase-2-private-artifacts.json" : `discovery-analytics-phase-2-${mode}-readiness.json`);
-  await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  if (run) {
+    const reportPath = run.file(privateBuildDir ? "discovery-analytics-phase-2-private-artifacts.json" : `discovery-analytics-phase-2-${mode}-readiness.json`);
+    await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+    run.finish();
+  }
   console.log(JSON.stringify({ passed: report.passed, mode, checks: report.checks, errors: report.errors, failure: report.failure }, null, 2));
 });

@@ -26,10 +26,13 @@ matching installed version and never runs npm/npx or downloads anything.
 An explicitly configured module fails visibly if unavailable. On other systems,
 set `DISCOVERY_PLAYWRIGHT_MODULE` to an existing module directory as needed.
 
-The Phase 3 command prints each pass/failure and writes `browser.json` plus two
-screenshots to a fresh OS temporary directory, printed at completion. Set
-`DISCOVERY_BROWSER_OUTPUT` to select an evidence directory. Do not stage the
-temporary evidence or profiles. The suite covers desktop/mobile native audio,
+The Phase 3 command prints each pass/failure and writes `browser.json` and
+screenshots to a unique external run directory under `BROEY_QA_OUTPUT_ROOT`.
+The resolved directory is printed at startup and completion. Set
+`DISCOVERY_BROWSER_OUTPUT` to select a specific external directory. Temporary
+browser profiles also use the external run directory. See the
+[QA artifact policy](QA_ARTIFACTS.md) for retention and report promotion.
+The suite covers desktop/mobile native audio,
 storage/consent/recovery, actual catalog-derived near-ties, analytics request
 capture, keyboard/focus/status, and 1440/768/390/320px page geometry.
 Its synthetic `window.umami` transport is fulfilled locally, so these events
@@ -48,8 +51,9 @@ $env:PHASE2_REPORT_DIR = Join-Path $env:TEMP 'broey-phase3-phase2-regression'
 node scripts/validate-phase2-readiness.cjs
 ```
 
-The Phase 2 script retains its existing report/screenshot destinations by default;
-set `PHASE2_REPORT_DIR` as above to preserve historical artifacts.
+Phase 1 and Phase 2 now default to unique external run directories. The
+example overrides select external destinations while preserving their existing
+filename conventions and historical tracked reports.
 `PHASE3_BUILD_DIR` remains the separate compiled-artifact gate:
 
 ```powershell
