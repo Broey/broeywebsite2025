@@ -36,6 +36,9 @@ type ReleaseCarouselTileProps = {
   release: CarouselRelease;
   index: number;
   audioQueue?: GlobalAudioQueue;
+  initialArtwork: boolean;
+  artworkRequested?: boolean;
+  onInitialArtworkSettled?: () => void;
   activeIndex?: number;
   activePosition?: number;
   displayPosition?: number;
@@ -190,7 +193,28 @@ const visualStateForOffset = (
   };
 };
 
-function CarouselArtwork({ release, children }: { release: CarouselRelease; children?: ReactNode }) {
+// Size for the centered slot so the same URL can travel with a card. These
+// values mirror the artwork frame inside the mobile, desktop and short layouts.
+const carouselArtworkSizes = [
+  "(max-width: 768px) min(calc(84vw - 26px), 334px)",
+  "(max-height: 560px) and (orientation: landscape) calc(min(54vw, 42svh, 256px) - 18px)",
+  "(min-width: 1600px) calc(clamp(400px, 23vw, 600px) - 32px)",
+  "calc(clamp(420px, 37svh, 560px) - clamp(26px, 1.9vw, 32px))",
+].join(", ");
+
+function CarouselArtwork({
+  release,
+  initialArtwork,
+  artworkRequested,
+  onInitialArtworkSettled,
+  children,
+}: {
+  release: CarouselRelease;
+  initialArtwork: boolean;
+  artworkRequested: boolean;
+  onInitialArtworkSettled?: () => void;
+  children?: ReactNode;
+}) {
   const alt = release.coverAlt ?? `${release.title} cover art`;
   const fallbackEyebrow = "Artwork pending";
 
@@ -210,18 +234,27 @@ function CarouselArtwork({ release, children }: { release: CarouselRelease; chil
 
   return (
     <div className="music-release-artwork release-artwork-frame relative aspect-square overflow-hidden">
-      <Image
-        src={release.coverImage}
-        alt={alt}
-        fill
-        draggable={false}
-        sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 82vw"
-        className="pointer-events-none select-none"
-        style={{
-          objectFit: release.artworkPresentation?.fit ?? "cover",
-          objectPosition: release.artworkPresentation?.position ?? "center",
-        }}
-      />
+      {initialArtwork || artworkRequested ? (
+        <Image
+          src={release.coverImage}
+          alt={alt}
+          fill
+          draggable={false}
+          sizes={carouselArtworkSizes}
+          loading={initialArtwork ? "eager" : "lazy"}
+          fetchPriority={initialArtwork ? "high" : undefined}
+          decoding={initialArtwork ? "sync" : undefined}
+          onLoad={initialArtwork ? onInitialArtworkSettled : undefined}
+          onError={initialArtwork ? onInitialArtworkSettled : undefined}
+          className="pointer-events-none select-none"
+          style={{
+            objectFit: release.artworkPresentation?.fit ?? "cover",
+            objectPosition: release.artworkPresentation?.position ?? "center",
+          }}
+        />
+      ) : (
+        <span className="sr-only" role="img" aria-label={alt} />
+      )}
       <div className="music-release-artwork-shade" aria-hidden="true" />
       {children}
     </div>
@@ -271,6 +304,9 @@ export function ReleaseCarouselTile({
   release,
   index,
   audioQueue: contextualAudioQueue,
+  initialArtwork,
+  artworkRequested = false,
+  onInitialArtworkSettled,
   activeIndex = 0,
   activePosition = activeIndex,
   displayPosition = activePosition,
@@ -372,6 +408,7 @@ export function ReleaseCarouselTile({
       }}
       onDragStart={(event) => event.preventDefault()}
       data-carousel-card
+      data-carousel-index={index}
       data-active={isActive ? "true" : "false"}
       data-current={isCurrent ? "true" : "false"}
       data-tile-kind={release.tileKind}
@@ -383,7 +420,12 @@ export function ReleaseCarouselTile({
     >
       <div className="music-release-card-glow" aria-hidden="true" />
       <div className="music-release-card-body relative z-10 flex h-full flex-col gap-2.5 p-2.5 sm:p-3">
-        <CarouselArtwork release={release}>
+        <CarouselArtwork
+          release={release}
+          initialArtwork={initialArtwork}
+          artworkRequested={artworkRequested}
+          onInitialArtworkSettled={onInitialArtworkSettled}
+        >
           {audioQueue ? (
             <CarouselPlayAction
               isActive={isActive}
@@ -410,6 +452,7 @@ export function ReleaseCarouselTile({
           <div className="music-release-action-row">
             <Link
               href={detailHref}
+              prefetch={isActive ? undefined : false}
               aria-label={isUpcoming ? `Presave ${release.title}` : `View ${release.title} release page`}
               className="music-release-view-cta"
               tabIndex={isActive ? 0 : -1}

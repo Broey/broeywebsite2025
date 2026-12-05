@@ -26,6 +26,14 @@ const buildCarouselOrder = (releaseList: ReleaseEntry[]) => {
   };
 };
 
+// Keep the registry's original artwork URLs for detail pages and social metadata.
+const carouselDeliveryArtwork: Partial<Record<string, string>> = {
+  "/assets/cover-art/vultures.png": "/assets/cover-art/carousel/vultures-1600-v1.webp",
+  "/assets/cover-art/only-u-v1.2.8.jpg": "/assets/cover-art/carousel/only-u-1600-v1.webp",
+  "/assets/cover-art/4u.jpg": "/assets/cover-art/carousel/4u-1600-v1.webp",
+  "/assets/cover-art/fragments-ep.jpg": "/assets/cover-art/carousel/fragments-ep-1600-v1.webp",
+};
+
 const prepareCarouselRelease = (release: ReleaseEntry, focusSlug?: string): CarouselRelease => ({
   title: release.title,
   artistName: release.artistName,
@@ -35,7 +43,9 @@ const prepareCarouselRelease = (release: ReleaseEntry, focusSlug?: string): Caro
   releaseDate: release.releaseDate,
   availableAt: release.availableAt,
   releasedAtRender: !release.availableAt || Date.now() >= Date.parse(release.availableAt),
-  coverImage: shouldUseFallbackArtwork(release.coverImage) ? undefined : release.coverImage,
+  coverImage: release.coverImage && !shouldUseFallbackArtwork(release.coverImage)
+    ? carouselDeliveryArtwork[release.coverImage] ?? release.coverImage
+    : undefined,
   coverAlt: release.coverAlt,
   artworkPresentation: release.artworkPresentation,
   featured: release.slug === focusSlug,
@@ -66,6 +76,7 @@ export function MusicCarouselHero() {
         <ReleaseCarousel
           labelledBy={carouselTitleId}
           initialIndex={initialIndex}
+          initialArtworkAvailable={Boolean(featured?.coverImage)}
           autoAdvance={isOnlyUReleased()}
           releaseCount={carouselItems.length}
           initialTitle={featured?.title ?? "Release"}
@@ -77,6 +88,7 @@ export function MusicCarouselHero() {
               release={release}
               audioQueue={audioQueue}
               index={index}
+              initialArtwork={index === initialIndex}
             />
           ))}
         </ReleaseCarousel>

@@ -15,6 +15,7 @@ type ReleaseCarouselProps = {
   labelledBy: string;
   children: ReactNode;
   initialIndex: number;
+  initialArtworkAvailable: boolean;
   releaseCount: number;
   initialTitle: string;
   releaseTitles: string[];
@@ -22,6 +23,9 @@ type ReleaseCarouselProps = {
 };
 
 type CarouselChildProps = {
+  index: number;
+  artworkRequested?: boolean;
+  onInitialArtworkSettled?: () => void;
   activeIndex?: number;
   activePosition?: number;
   displayPosition?: number;
@@ -36,16 +40,21 @@ type CarouselChildProps = {
 function CarouselChildren({
   children,
   injectedProps,
+  stagedArtwork,
 }: {
   children: ReactNode;
-  injectedProps: CarouselChildProps;
+  injectedProps: Omit<CarouselChildProps, "index">;
+  stagedArtwork: ReadonlySet<number>;
 }) {
   return Children.map(children, (child) => {
     if (!isValidElement<CarouselChildProps>(child)) {
       return child;
     }
 
-    return cloneElement(child as ReactElement<CarouselChildProps>, injectedProps);
+    return cloneElement(child as ReactElement<CarouselChildProps>, {
+      ...injectedProps,
+      artworkRequested: stagedArtwork.has(child.props.index),
+    });
   });
 }
 
@@ -90,6 +99,7 @@ const autoplayDelay = 4800;
 const autoplayIdleDelay = 3600;
 const autoplayReleaseVelocity = 0.0036;
 const nativeScrollMediaQuery = "(max-width: 768px)";
+const desktopArtworkRadius = 2;
 
 const defaultMetrics: CarouselMetrics = {
   activeWidth: 520,
@@ -133,6 +143,7 @@ export function ReleaseCarousel({
   labelledBy,
   children,
   initialIndex,
+  initialArtworkAvailable,
   releaseCount,
   initialTitle,
   releaseTitles,
@@ -149,6 +160,9 @@ export function ReleaseCarousel({
   const suppressSelectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const releaseCountRef = useRef(Math.max(releaseCount, 1));
   const metricsRef = useRef(defaultMetrics);
+  const settledArtworkFrame = useRef<number | null>(null);
+  const [initialArtworkSettled, setInitialArtworkSettled] = useState(!initialArtworkAvailable);
+  const [stagedArtwork, setStagedArtwork] = useState(() => new Set([initialIndex]));
   const [activePosition, setActivePosition] = useState(initialIndex);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [isDragging, setIsDragging] = useState(false);
@@ -161,6 +175,40 @@ export function ReleaseCarousel({
   const [metrics, setMetrics] = useState<CarouselMetrics>(defaultMetrics);
   const [motionEnergy, setMotionEnergy] = useState(0);
   const [pointer, setPointer] = useState<CarouselPointer>({ x: 0.5, y: 0.42 });
+
+  const stageArtwork = useCallback((indices: readonly number[]) => {
+    setStagedArtwork((previous) => {
+      if (indices.every((index) => previous.has(index))) {
+        return previous;
+      }
+
+      return new Set([...previous, ...indices]);
+    });
+  }, []);
+
+  const stageArtworkAround = useCallback((position: number, radius: number, native: boolean) => {
+    const center = Math.round(position);
+    const count = releaseCountRef.current;
+    const nearby = Array.from({ length: radius * 2 + 1 }, (_, offset) => center + offset - radius);
+
+    stageArtwork(native
+      ? nearby.filter((index) => index >= 0 && index < count)
+      : nearby.map((index) => wrapIndex(index, count)));
+  }, [stageArtwork]);
+
+  const onInitialArtworkSettled = useCallback(() => {
+    if (settledArtworkFrame.current !== null) {
+      return;
+    }
+
+    // Give the decoded lead a paint before neighboring covers enter the request queue.
+    settledArtworkFrame.current = requestAnimationFrame(() => {
+      settledArtworkFrame.current = requestAnimationFrame(() => {
+        settledArtworkFrame.current = null;
+        setInitialArtworkSettled(true);
+      });
+    });
+  }, []);
 
   const commitPosition = useCallback((position: number, velocity = 0, syncActive = false) => {
     const count = releaseCountRef.current;
@@ -207,6 +255,7 @@ export function ReleaseCarousel({
 
   const animateToPosition = useCallback(
     (targetPosition: number, releaseVelocity = 0) => {
+      stageArtworkAround(targetPosition, desktopArtworkRadius, false);
       stopAnimation();
       setIsGliding(true);
       setMotionDirection(
@@ -246,7 +295,7 @@ export function ReleaseCarousel({
 
       animationFrame.current = requestAnimationFrame(tick);
     },
-    [commitPosition, stopAnimation],
+    [commitPosition, stageArtworkAround, stopAnimation],
   );
 
   const startMomentum = useCallback(
@@ -294,10 +343,13 @@ export function ReleaseCarousel({
       }
     });
 
+    if (closestIndex !== initialIndex) {
+      stageArtworkAround(closestIndex, 1, true);
+    }
     commitPosition(closestIndex, 0, true);
     setMotionDirection(0);
     setMotionEnergy(0);
-  }, [commitPosition]);
+  }, [commitPosition, initialIndex, stageArtworkAround]);
 
   const scrollToNativeCard = useCallback(
     (index: number, behavior: ScrollBehavior = "smooth") => {
@@ -309,6 +361,9 @@ export function ReleaseCarousel({
 
       const cards = Array.from(track.querySelectorAll<HTMLElement>("[data-carousel-card]"));
       const nextIndex = clamp(index, 0, cards.length - 1);
+      if (nextIndex !== initialIndex) {
+        stageArtworkAround(nextIndex, 1, true);
+      }
 
       cards[nextIndex]?.scrollIntoView({
         behavior,
@@ -318,7 +373,7 @@ export function ReleaseCarousel({
 
       commitPosition(nextIndex, 0, true);
     },
-    [commitPosition],
+    [commitPosition, initialIndex, stageArtworkAround],
   );
 
   const move = useCallback(
@@ -624,6 +679,33 @@ export function ReleaseCarousel({
     };
   }, []);
 
+  const artworkCenter = Math.round(activePosition);
+  const desktopArtworkInUse = !usesNativeScroll && (initialArtworkSettled || isDragging || isGliding);
+
+  useEffect(() => {
+    if (desktopArtworkInUse) {
+      stageArtworkAround(artworkCenter, desktopArtworkRadius, false);
+    }
+  }, [artworkCenter, desktopArtworkInUse, stageArtworkAround]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || !usesNativeScroll || !initialArtworkSettled) {
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      const nearby = entries.filter((entry) => entry.isIntersecting);
+      for (const { target } of nearby) {
+        observer.unobserve(target);
+      }
+      stageArtwork(nearby.map(({ target }) => Number(target.getAttribute("data-carousel-index"))));
+    }, { root: track, rootMargin: "0px 55% 0px 55%" });
+
+    track.querySelectorAll("[data-carousel-card]").forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [initialArtworkSettled, stageArtwork, usesNativeScroll]);
+
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       commitPosition(initialIndex, 0, true);
@@ -690,6 +772,11 @@ export function ReleaseCarousel({
     () => () => {
       stopAnimation();
       clearAutoplayTimer();
+
+      if (settledArtworkFrame.current !== null) {
+        cancelAnimationFrame(settledArtworkFrame.current);
+        settledArtworkFrame.current = null;
+      }
 
       if (idleTimer.current) {
         clearTimeout(idleTimer.current);
@@ -783,7 +870,9 @@ export function ReleaseCarousel({
           <span className="music-carousel-spin-cue-chevron music-carousel-spin-cue-chevron-right" />
         </div>
         <CarouselChildren
+          stagedArtwork={stagedArtwork}
           injectedProps={{
+            onInitialArtworkSettled,
             activeIndex,
             activePosition,
             displayPosition,
