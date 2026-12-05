@@ -16,3 +16,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - When preparing a release, configure its confirmed `releaseDate`, timed `availableAt` where applicable, public visibility, and `carouselEnabled: true` when it is ready for highlight rotation. Keep Vultures in draft until its launch is authorized.
 - Give streaming services equal visual weight. Playlist CTAs ask listeners to add the track on their preferred service; do not highlight Spotify or assume a preferred DSP.
 - See `docs/launch-readiness/RELEASE_POLICY.md` for the website's release and CTA policy.
+
+## Development artifacts and recovery checkpoints
+
+- Establish an external QA run folder before generating screenshots, videos, traces, PDFs or other substantial evidence. Follow [the QA artifact policy](docs/launch-readiness/QA_ARTIFACTS.md) and keep output outside every registered website worktree.
+- Keep creative masters, distribution ZIPs, video renders and browser profiles in their designated external storage. Codex recovery checkpoints can capture files before Git hooks run.
+- Reuse a suitable existing worktree. Preserve user files, linked worktrees and recovery references. Get explicit approval for destructive cleanup, archive migration or history maintenance.

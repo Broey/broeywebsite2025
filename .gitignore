@@ -18,3 +18,9 @@ api_token.txt
 .next-dev-*.pid
 .next-start-*.pid
 tmp-*.png
+
+# Repository-root development output
+/output/
+/tmp/
+/.playwright-mcp/
+/reports/_local/

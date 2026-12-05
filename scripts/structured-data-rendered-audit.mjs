@@ -1,14 +1,11 @@
 import fs from "node:fs/promises";
-import path from "node:path";
+import qaOutput from "./lib/qa-output.cjs";
 
 process.env.NODE_ENV = "development";
 process.env.NEXT_PUBLIC_SITE_URL ??= "https://broey.net";
 
-const baseUrl = (process.argv[2] ?? "http://127.0.0.1:3000").replace(/\/$/, "");
-const outputPath = path.resolve(
-  process.cwd(),
-  "reports/phase-4-structured-data-rendered-audit.json",
-);
+const output = qaOutput.renderedAuditOutput("structured-data-rendered-audit", "phase-4-structured-data-rendered-audit.json");
+const baseUrl = output.baseUrl.href.replace(/\/$/, "");
 const productionOrigin = "https://broey.net";
 
 const { showReleaseInSitemap } = await import("../content/release-filters.ts");
@@ -161,8 +158,8 @@ audit.summary = {
   ),
 };
 
-await fs.writeFile(outputPath, `${JSON.stringify(audit, null, 2)}\n`, "utf8");
+await fs.writeFile(output.file(), `${JSON.stringify(audit, null, 2)}\n`, "utf8");
 console.log(JSON.stringify(audit.summary, null, 2));
-console.log(`Wrote ${outputPath}`);
+output.finish();
 
 if (!audit.summary.passed) process.exitCode = 1;

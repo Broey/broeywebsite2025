@@ -4,15 +4,17 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { installedPlaywright, loopbackOrigin } = require("./discovery-browser.cjs");
-const { chromium } = installedPlaywright();
+const { openRun } = require("./lib/qa-output.cjs");
 const origin = process.env.DISCOVERY_TEST_ORIGIN || "http://127.0.0.1:3000";
-// Keep later readiness runs separate from the original Phase 1 evidence.
-const reportPrefix = process.env.DISCOVERY_REPORT_PREFIX || "reports/discovery-analytics-phase-1";
+const overridePrefix = process.env.DISCOVERY_REPORT_PREFIX;
 loopbackOrigin(origin);
 const report = { passed: false, origin, headless: true, freshContexts: true, externalRequestsBlocked: true, checks: [], events: [], errors: [] };
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
+  const override = overridePrefix && path.resolve(overridePrefix);
+  const run = openRun("discovery-analytics", override && path.dirname(override), { browser: true });
+  const prefix = override ? path.basename(override) : "discovery-analytics-phase-1";
+  const browser = await installedPlaywright().chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce", serviceWorkers: "block" });
     await context.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -64,7 +66,7 @@ async function main() {
       assert.equal(event.properties.source_release_slug, "free");
     }
     report.checks.push("Existing seek-based position milestones retain attribution (not elapsed listening)");
-    await page.screenshot({ path: `${reportPrefix}-desktop.png`, fullPage: false });
+    await page.screenshot({ path: run.file(`${prefix}-desktop.png`), fullPage: false });
 
     const beforeNavigation = await page.locator("[data-broey-global-audio]").getAttribute("src");
     await first.locator("a").click();
@@ -138,7 +140,7 @@ async function main() {
     const mobileCard = mobilePage.locator(".release-detail-recommendation-grid article").first();
     await mobileCard.getByRole("button").click();
     await mobilePage.waitForFunction(() => !document.querySelector("[data-broey-global-audio]").paused);
-    await mobilePage.screenshot({ path: `${reportPrefix}-mobile.png`, fullPage: false });
+    await mobilePage.screenshot({ path: run.file(`${prefix}-mobile.png`), fullPage: false });
     await mobilePage.evaluate(() => { window.umami = { track: () => Promise.reject(new Error("simulated blocked delivery")) }; });
     const mobileDestination = await mobileCard.locator("a").getAttribute("href");
     await mobileCard.locator("a").click();
@@ -184,7 +186,8 @@ async function main() {
     report.passed = true;
   } finally {
     await browser.close();
-    await fs.writeFile(path.resolve(`${reportPrefix}-browser.json`), `${JSON.stringify(report, null, 2)}\n`);
+    await fs.writeFile(run.file(`${prefix}-browser.json`), `${JSON.stringify(report, null, 2)}\n`);
+    run.finish();
   }
   console.log(JSON.stringify({ passed: report.passed, checks: report.checks, errors: report.errors }, null, 2));
 }

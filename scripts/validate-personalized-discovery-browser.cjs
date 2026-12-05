@@ -2,13 +2,13 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
-const os = require("node:os");
+const { openRun } = require("./lib/qa-output.cjs");
 const { installedPlaywright, loopbackOrigin } = require("./discovery-browser.cjs");
 const origin = loopbackOrigin(process.env.DISCOVERY_TEST_ORIGIN || "http://127.0.0.1:3000");
 const expectedSiteOrigin = new URL(process.env.DISCOVERY_EXPECTED_SITE_ORIGIN || "https://broey.net").origin;
 const key = "broey-music-preferences";
 const report = { passed: false, origin, expectedSiteOrigin, headless: true, temporaryContexts: true, externalRequestsBlocked: true, checks: [], errors: [], consoleErrors: [], layouts: [], analytics: [], requests: [] };
-let output;
+let run;
 const day = Math.floor(Date.now() / 86400000);
 const profile = (genre) => ({ version: 1, enabled: true, updatedDay: day, interests: genre ? { [genre]: { score: 12, day } } : {}, recent: [] });
 const check = (text) => { report.checks.push(text); console.log(`PASS ${text}`); };
@@ -175,7 +175,7 @@ async function consentPlayback(browser, width, plan) {
     await page.reload();
     await recent(page).getByRole("link", { name: "View FREE", exact: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.screenshot({ path: path.join(output, `music-${width}.png`), fullPage: false });
+    await page.screenshot({ path: run.file(`music-${width}.png`), fullPage: false });
     check(`${width}px: intentional native playback scores; pause/resume/seek do not duplicate; SPA navigation retains playback; last-played artwork tile survives return and reload`);
 
     await page.goto(`${origin}/music/fragments-ep`);
@@ -365,8 +365,8 @@ async function homeInvitation(browser, width, plan) {
     assert.equal(await page.locator(".homepage-music-signup-section .home-discovery-popup").count(), 0);
     assert.equal(await page.getByRole("dialog").count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await popup.screenshot({ path: path.join(output, `welcome-${width}.png`) });
-    await page.screenshot({ path: path.join(output, `welcome-context-${width}.png`), fullPage: false });
+    await popup.screenshot({ path: run.file(`welcome-${width}.png`) });
+    await page.screenshot({ path: run.file(`welcome-context-${width}.png`), fullPage: false });
     for (const action of ["Not now", "Dismiss discovery invitation", "Escape"]) {
       if (action === "Escape") await page.keyboard.press("Escape");
       else await popup.getByRole("button", { name: action, exact: true }).press("Enter");
@@ -457,8 +457,8 @@ async function listeningTile(browser, width, plan) {
     await recent(page).waitFor();
     await recent(page).evaluate(node => node.scrollIntoView({ block: "center" }));
     await tick(page);
-    await recent(page).screenshot({ path: path.join(output, `music-tile-${width}.png`) });
-    await page.screenshot({ path: path.join(output, `music-returning-${width}.png`), fullPage: true });
+    await recent(page).screenshot({ path: run.file(`music-tile-${width}.png`) });
+    await page.screenshot({ path: run.file(`music-returning-${width}.png`), fullPage: true });
     await managePreferences(page);
     await tick(page);
     for (let step = 0; step < 2; step++) {
@@ -472,7 +472,7 @@ async function listeningTile(browser, width, plan) {
           n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)));
       }), true, "Expanded preferences must keep each keyboard target visible above the fixed player");
     }
-    await page.locator(".music-discovery-preferences").screenshot({ path: path.join(output, `music-manage-${width}.png`) });
+    await page.locator(".music-discovery-preferences").screenshot({ path: run.file(`music-manage-${width}.png`) });
     await page.getByRole("button", { name: "Clear music preferences", exact: true }).press("Enter");
     assert.equal(await recent(page).count(), 0);
     assert.deepEqual(await readProfile(page), profile());
@@ -504,7 +504,7 @@ async function popupCoordination(browser) {
     assert.equal(await readProfile(page), null);
     const boxes = await page.evaluate(() => [".home-discovery-popup", ".global-audio-player"].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return { top:r.top,bottom:r.bottom }; }));
     assert.ok(boxes[0].bottom <= boxes[1].top);
-    await page.screenshot({ path: path.join(output, "welcome-playing-390.png") });
+    await page.screenshot({ path: run.file("welcome-playing-390.png") });
     await page.keyboard.press("Escape");
     assert.equal(await page.locator(".playlist-prompt").count(), 0);
     check("OnlyU native 60-second listening trigger, campaign priority on home, deferred welcome after dismissal, separate suppression, uninterrupted playback and player clearance");
@@ -512,9 +512,8 @@ async function popupCoordination(browser) {
 }
 
 async function main() {
-  output = process.env.DISCOVERY_BROWSER_OUTPUT || await fs.mkdtemp(path.join(os.tmpdir(), "broey-phase3-browser-"));
-  await fs.mkdir(output, { recursive: true });
-  report.output = output;
+  run = openRun("personalized-discovery-browser", process.env.DISCOVERY_BROWSER_OUTPUT, { browser: true });
+  report.output = run.directory;
   const plan = catalogPlan();
   report.recommendationCases = plan.cases;
   report.currentFocus = plan.focus;
@@ -548,6 +547,9 @@ async function main() {
 }
 
 main().catch((error) => { report.failure = error.stack; process.exitCode = 1; }).finally(async () => {
-  if (output) await fs.writeFile(path.join(output, "browser.json"), `${JSON.stringify(report, null, 2)}\n`);
-  console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, output, failure: report.failure, playbackFailure: report.playbackFailure, errors: report.errors, consoleErrors: report.consoleErrors }, null, 2));
+  if (run) {
+    await fs.writeFile(run.file("browser.json"), `${JSON.stringify(report, null, 2)}\n`);
+    run.finish();
+  }
+  console.log(JSON.stringify({ passed: report.passed, checks: report.checks.length, output: run?.directory, failure: report.failure, playbackFailure: report.playbackFailure, errors: report.errors, consoleErrors: report.consoleErrors }, null, 2));
 });
